@@ -75,6 +75,11 @@ def dependencies(cache=None):
         return deps / 'node_modules'
     for name in ['package.json', 'package-lock.json']:
         shutil.copy2(READER / name, deps / name)
+    # npm ci runs in the shared cache, not the skill folder. Resolve the vendored
+    # dependency there too; npm verifies the archive against package-lock.json.
+    archive = Path(read_json(READER / 'package.json')['dependencies']['@tabler/icons'].removeprefix('file:'))
+    (deps / archive).parent.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(READER / archive, deps / archive)
     print('准备共享前端依赖（首次需要安装，后续复用）…', flush=True)
     run(['npm', 'ci', '--prefer-offline', '--ignore-scripts', '--no-audit', '--no-fund'],
         deps, cache / 'logs/install.log')

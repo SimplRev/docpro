@@ -10,10 +10,39 @@
 | markdown-it-task-lists | ISC |
 | [markdown-it-mark](https://github.com/markdown-it/markdown-it-mark) 4.0.0（`==高亮==`） | MIT |
 | highlight.js | BSD-3-Clause |
+| [Tabler Icons 3.57.0 · Outline / Filled](https://github.com/tabler/tabler-icons/tree/v3.57.0)（离线分类图标） | MIT，许可原文如下 |
 | DOMPurify | MPL-2.0 OR Apache-2.0 |
 | TypeScript | Apache-2.0 |
 | [KaTeX](https://github.com/KaTeX/KaTeX) 0.19.1 | [MIT](https://github.com/KaTeX/KaTeX/blob/main/LICENSE) |
 | [PDF.js / pdfjs-dist](https://github.com/mozilla/pdf.js) 6.5.438 | [Apache-2.0](https://github.com/mozilla/pdf.js/blob/master/LICENSE) |
+
+## Tabler Icons
+
+技能附带 npm 官方原包 `@tabler/icons`（`icons/tabler/`）；使用上游索引和 SVG。页面只加载本项目所选图标，不使用远程字体或 CDN。
+
+```text
+MIT License
+
+Copyright (c) 2020-2026 Paweł Kuna
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
 
 ## 公式与 PDF 搜索
 
