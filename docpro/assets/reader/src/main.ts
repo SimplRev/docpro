@@ -135,7 +135,7 @@ function buildNavModel(){
   navNodes.delete(section.id);
   for(const child of section.children){
    child.parent=undefined;
-   child.icon=payload!.config.documents[child.id.replace(/^folder:/,'')]?.icon||(child.pageId?'document':'folder');
+   if(!child.pageId)child.icon=payload!.config.documents[child.id.slice('folder:'.length)]?.icon;
    orderTree(child,0);
   }
   return section.children;
@@ -154,10 +154,11 @@ function renderNav(){
  if(renderSearch()){syncNav();return}
  $('search-status').hidden=true;
  const row=(node:NavNode):string=>{
-  const open=expanded.has(node.id),folder=!node.pageId||node.id.startsWith('section:'),title=escape(node.title),id=escape(node.id);
+  const open=expanded.has(node.id),folder=!node.pageId||(payload?.config.mode!=='documents'&&node.id.startsWith('section:')),title=escape(node.title),id=escape(node.id);
   const toggleAttrs=`data-toggle="${id}" aria-expanded="${open}"`;
   const chevron='<svg aria-hidden="true"><use href="#i-chevron"/></svg>';
-  const icon=node.depth===0||folder||payload?.config.mode==='documents'?`<span class="doc-icon" aria-hidden="true">${rootIcon(node.icon||'folder',projectMark,payload?.icons)}</span>`:'';
+  const glyph=folder?(node.depth===0&&node.icon?node.icon:'folder'):'document';
+  const icon=`<span class="doc-icon" aria-hidden="true">${rootIcon(glyph,projectMark,payload?.icons)}</span>`;
   const count=folder||node.children.length>0?node.children.length:undefined;
   const description=count===undefined?'':` aria-description="${count} 个直属条目"`;
   const label=`${icon}<span class="doc-label">${title}</span>${count===undefined?'':`<span class="doc-count" aria-hidden="true">${count}</span>`}`;

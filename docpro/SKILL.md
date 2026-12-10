@@ -66,7 +66,7 @@ python3 scripts/docpro.py assemble-example PROJECT --example meiruier
 
 ## 项目指南与完成条件
 
-工程章节配图从内置 Tabler 离线库选：`python3 scripts/icons.py 关键词`（英文名称、类别或标签），将输出的标识填入 `sections[].icon`；品牌图不替换。详见[内容配置](references/engineering.md#内容配置)。
+工程导航中，只有显示在根级的目录可从内置 Tabler 离线库选图（`python3 scripts/icons.py 关键词`）。所有文档统一用文档图标，包括平铺到根级或带子页的文档；子目录用默认文件夹图标，项目 Logo 保持不变。配置见[内容配置](references/engineering.md#内容配置)。
 
 初始化与案例装配默认同时维护项目根的短入口和文档根的详细 `AGENTS.md`，包含给用户的正文编辑与结构变更提示。改造现有工程用 `install-guidance PROJECT` 刷新两级指南；旧布局或自定义位置使用 `install-guidance TARGET --owner-root PROJECT`。受管区块以工程标识定位，不重复追加；已有规则冲突先解决具体冲突。无权限写入时，交付必须指出未写入文件，并附脚本给出的完整区块，不能宣称指南已生效。
 

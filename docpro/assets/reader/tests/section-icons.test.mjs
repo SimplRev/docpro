@@ -6,9 +6,10 @@ import {sectionIcons} from '../scripts/section-icons.mjs';
 test('平铺分类只打包显示的直属项目图标，不加载包装层或其后代图标',async()=>{
  const icons=await sectionIcons([{id:'course',icon:'tabler:book',showChildrenAtRoot:true},{id:'other',icon:'tabler:cpu'}],{
   'content/course/day.md':{icon:'tabler:link'},'content/course/child.md':{icon:'tabler:rocket',parent:'content/course/day.md'},
-  'content/course/notes/':{icon:'tabler:files'},'content/course/notes/a.md':{icon:'tabler:star'}
+  'content/course/notes/':{icon:'tabler:files'},'content/course/notes/a.md':{icon:'tabler:star'},
+  'content/course/notes/deep/':{icon:'tabler:lock'}
  });
- assert.deepEqual(Object.keys(icons).sort(),['tabler:cpu','tabler:files','tabler:link']);
+ assert.deepEqual(Object.keys(icons).sort(),['tabler:cpu','tabler:files']);
 });
 
 test('离线图按需去重，兼容原有工程、任意轮廓图和实心图',async()=>{

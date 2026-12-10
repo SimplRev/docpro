@@ -46,4 +46,8 @@ Projects MAY select a bundled Tabler Outline glyph by name in a section's icon f
 
 #### Scenario: A section is only a wrapper
 - **WHEN** an engineering project opts to show a section's children at the navigation root
-- **THEN** its immediate children retain their navigation labels, order, links and own children; each can have a configured icon. The section's files and project homepage remain at their original addresses. Other projects keep their existing hierarchy.
+- **THEN** its immediate children retain their labels, order, links and children. Only folders displayed at the root can use a configured icon. The section's files and project homepage remain at their original addresses.
+
+#### Scenario: A document has a legacy custom icon or child pages
+- **WHEN** a document is shown at any depth, including a promoted document with children
+- **THEN** it uses the fixed document icon. Its custom icon is ignored and not loaded on its behalf in live or static reading. Nested folders keep the default folder icon.

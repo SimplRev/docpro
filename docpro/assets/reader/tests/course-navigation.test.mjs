@@ -24,15 +24,17 @@ test('来源父子关系覆盖平面存储目录，排序和定位沿新父链',
 test('平铺保留日课和补充标签、原链接和父链，不把单一根分类自动平铺',()=>{
  const dir='content/course/',home=dir+'home.md',first=dir+'day01.md',child=dir+'setup.md',extra=dir+'api.md';
  const roles={[first]:{order:1,nav:{identity:true},icon:'tabler:terminal-2'},[child]:{order:1,nav:{identity:true},parent:first},[extra]:{order:2,nav:{label:'补充'}}};
+ const folder=dir+'notes/',note=folder+'a.md';
+ roles[folder]={order:3,nav:{identity:true},icon:'tabler:archive'};roles[note]={order:1,nav:{identity:true}};
  for(const flat of [false,true]){
-  const pages=[[home,'首页'],[first,'Day01'],[child,'准备'],[extra,'接口']].map(([id,title])=>({id,title,section:'course',presentation:roles[id]}));
+  const pages=[[home,'首页'],[first,'Day01'],[child,'准备'],[extra,'接口'],[note,'笔记']].map(([id,title])=>({id,title,section:'course',presentation:roles[id]}));
   const pageNodes=new Map(),navNodes=new Map();
   const roots=vm.runInNewContext(stripTypeScriptTypes(`let roots=[];${build};buildNavModel();roots`),{
    docs:new Map(pages.map(p=>[p.id,p])),pageNodes,navNodes,home,payload:{config:{sections:[{id:'course',title:'课程内容',landing:home,showChildrenAtRoot:flat}],documents:roles}},
-   sectionLandingPages:()=>new Map([['course',home]]),prefixNavigation,prefixedTitle,$:()=>({}),
+   sectionLandingPages:()=>new Map([['course',home]]),prefixNavigation,prefixedTitle,documentRole:id=>roles[id],$:()=>({}),
   });
-  assert.equal(roots.length,flat?2:1);assert.equal(navNodes.has('section:course'),!flat);
-  if(flat){assert.deepEqual(Array.from(roots,n=>[n.title,n.pageId,n.icon]),[['Day01',first,'tabler:terminal-2'],['补充 · 接口',extra,'document']]);assert.equal(roots[0].parent,undefined)}
+  assert.equal(roots.length,flat?3:1);assert.equal(navNodes.has('section:course'),!flat);
+  if(flat){assert.deepEqual(Array.from(roots,n=>[n.title,n.pageId]),[['Day01',first],['补充 · 接口',extra],['notes',undefined]]);assert.equal(roots[0].icon,undefined);assert.equal(roots[2].icon,roles[folder].icon);assert.equal(roots[0].parent,undefined)}
   assert.equal(pageNodes.get(child).parent,pageNodes.get(first));assert.equal(pageNodes.get(child).depth,flat?1:2);
   assert.equal(pages[0].title,'首页');
  }

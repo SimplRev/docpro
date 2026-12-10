@@ -7,7 +7,7 @@ export async function sectionIcons(sections=[],documents={}){
   if(section.showChildrenAtRoot!==true){names.add(section.icon);continue}
   const prefix='content/'+section.id+'/';
   for(const [id,role] of Object.entries(documents)){
-   if(role.icon&&!role.parent&&id.startsWith(prefix)&&!id.slice(prefix.length).replace(/\/$/,'').includes('/'))names.add(role.icon);
+   if(role.icon&&id.startsWith(prefix)&&id.endsWith('/')&&!id.slice(prefix.length,-1).includes('/'))names.add(role.icon);
   }
  }
  const icons={};
