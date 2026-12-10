@@ -1,0 +1,45 @@
+{
+  "schemaVersion": 1,
+  "project": {
+    "id": "template-general",
+    "title": "{{PROJECT_TITLE}}",
+    "subtitle": "通用项目文档",
+    "logo": "brand/logo.svg"
+  },
+  "home": "content/首页.md",
+  "sections": [
+    {
+      "id": "01-项目总览",
+      "title": "项目总览",
+      "icon": "brand",
+      "landing": "content/01-项目总览/项目总览.md"
+    },
+    {
+      "id": "02-对象与事项",
+      "title": "对象与事项",
+      "icon": "folder",
+      "landing": "content/02-对象与事项/对象与事项.md"
+    }
+  ],
+  "documents": {
+    "content/01-项目总览/项目总览.md": {
+      "order": 1,
+      "nav": {
+        "series": "main"
+      }
+    },
+    "content/02-对象与事项/对象与事项.md": {
+      "order": 1,
+      "nav": {
+        "series": "main"
+      }
+    }
+  },
+  "publish": {
+    "sources": [],
+    "assets": [
+      "brand/logo.svg"
+    ],
+    "aliases": {}
+  }
+}

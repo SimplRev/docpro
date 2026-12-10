@@ -1,0 +1,6 @@
+interface:
+  display_name: "docpro"
+  short_description: "只读展示纯文档目录，或维护明暗双线文档工程；共用本机统一阅读器"
+  default_prompt: "使用 $docpro，根据需求将纯文档目录只读注册到统一阅读器，或建立并维护当前项目的明暗双线文档工程。"
+policy:
+  allow_implicit_invocation: true

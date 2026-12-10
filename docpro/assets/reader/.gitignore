@@ -1,0 +1,8 @@
+node_modules/
+dist/
+public/content.js
+public/licenses/
+.docpro/work/
+.docpro/private/
+*.local
+.env*

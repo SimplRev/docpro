@@ -1,0 +1,19 @@
+/* Source formatting is retained; neutral text follows the shared reader theme. */
+.yq-code-options:empty { display: none; }
+.yq-code-name { font-family: ui-monospace, monospace; font-weight: 600; color: var(--reader-muted); }
+.yq-code-line { display: inline-block; position: relative; box-sizing: border-box; min-width: 100%; padding-inline-start: 4ch; }
+.yq-code-line::before { content: attr(data-line); position: absolute; inset-inline-start: 0; width: 3ch; text-align: end; color: var(--reader-muted); user-select: none; }
+.yq-numbered.yq-wrap .yq-code-line { width: 100%; white-space: pre-wrap; overflow-wrap: anywhere; }
+.yq-code-emphasis { background: #e8f7cf; color: #26311e; }
+.yq-center { text-align: center; }
+.yq-left { text-align: left; }
+.yq-alert { color: #df2a3f; background: #fbde28; }
+.yq-highlight { background: #fce75a; color: #262626; }
+.yq-dark, .yq-black, .yq-heading-black { color: inherit; }
+.lake-fontsize-11 { font-size: 11px; }
+.lake-fontsize-12 { font-size: 12px; }
+.lake-fontsize-16 { font-size: 16px; }
+.yq-table-508 { width: 508px; max-width: 100%; }
+.yq-list.yq-list { margin-block: .12em; }
+.yq-list.yq-depth-1 { margin-inline-start: 1.5em; }
+.yq-list.yq-depth-2 { margin-inline-start: 3em; }

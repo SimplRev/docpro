@@ -1,0 +1,45 @@
+{
+  "schemaVersion": 1,
+  "project": {
+    "id": "template-research",
+    "title": "{{PROJECT_TITLE}}",
+    "subtitle": "科研项目文档",
+    "logo": "brand/logo.svg"
+  },
+  "home": "content/首页.md",
+  "sections": [
+    {
+      "id": "01-项目总览",
+      "title": "项目总览",
+      "icon": "brand",
+      "landing": "content/01-项目总览/项目总览.md"
+    },
+    {
+      "id": "02-问题与证据",
+      "title": "问题与证据",
+      "icon": "research",
+      "landing": "content/02-问题与证据/问题与证据.md"
+    }
+  ],
+  "documents": {
+    "content/01-项目总览/项目总览.md": {
+      "order": 1,
+      "nav": {
+        "series": "main"
+      }
+    },
+    "content/02-问题与证据/问题与证据.md": {
+      "order": 1,
+      "nav": {
+        "series": "main"
+      }
+    }
+  },
+  "publish": {
+    "sources": [],
+    "assets": [
+      "brand/logo.svg"
+    ],
+    "aliases": {}
+  }
+}

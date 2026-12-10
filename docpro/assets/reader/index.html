@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>项目文档</title>
+  <link id="site-icon" rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%2323537a' d='M4 2h11l5 5v15H4z'/%3E%3C/svg%3E">
+  <script id="local-file-entry">
+    if (location.protocol === 'file:') {
+      document.documentElement.style.visibility = 'hidden';
+      const target = new URL('./dist/index.html', location.href);
+      target.search = location.search;
+      target.hash = location.hash;
+      location.replace(target.href);
+    }
+  </script>
+</head>
+<body>
+  <svg aria-hidden="true" class="icon-sprite" xmlns="http://www.w3.org/2000/svg"><defs>
+    <symbol id="i-panel-collapse" viewBox="0 0 24 24"><path d="M3 4h18M3 12h8M3 20h8"/><path d="m15.5 16 5.5-4.3v8.6z" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-panel-expand" viewBox="0 0 24 24"><path d="M3 4h18M13 12h8M13 20h8"/><path d="m8.5 16-5.5-4.3v8.6z" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="m3 10 9-7 9 7M5 9v11h5v-6h4v6h5V9"/></symbol>
+    <symbol id="i-locate" viewBox="0 0 24 24"><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/><path d="M12 2v4m0 12v4M2 12h4m12 0h4"/></symbol>
+    <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+    <symbol id="i-collapse-tree" viewBox="0 0 24 24"><path d="M5 3h14m-10 4 3 3 3-3m-6 10 3-3 3 3M5 21h14"/></symbol>
+    <symbol id="i-double-left" viewBox="0 0 24 24"><path d="m11 5-7 7 7 7m9-14-7 7 7 7"/></symbol>
+    <symbol id="i-outline-open" viewBox="0 0 24 24"><path d="M3 5h18M3 12h13M3 19h9"/></symbol>
+    <symbol id="i-more" viewBox="0 0 24 24"><circle cx="4" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="20" cy="12" r="1"/></symbol>
+    <symbol id="i-back-top" viewBox="0 0 24 24"><path d="M12.707 2.293a1 1 0 0 0-1.414 0l-7 7a1 1 0 0 0 1.414 1.414L11 5.414V22a1 1 0 1 0 2 0V5.414l5.293 5.293a1 1 0 0 0 1.414-1.414l-7-7Z" fill="currentColor"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.7" cy="10.7" r="6.7"/><path d="m16 16 4.5 4.5"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+    <symbol id="i-doc" viewBox="0 0 24 24"><path d="M5 3h9l5 5v13H5Z M14 3v6h5 M8 13h8 M8 17h8"/></symbol>
+  </defs></svg>
+  <section id="loading" class="loading-screen" role="status" aria-label="正在加载文档"><span class="loading-spinner" aria-hidden="true"></span></section>
+  <div class="reader" id="app" hidden>
+    <a class="skip-link" href="#article">跳到正文</a>
+    <aside class="sidebar" id="sidebar" aria-label="项目导航">
+      <div class="brandbar">
+        <button class="icon-button panel-control" id="collapse-sidebar" aria-label="收起项目导航" aria-controls="sidebar" aria-expanded="true" data-tooltip="收起面板"><svg aria-hidden="true"><use href="#i-panel-collapse"/></svg></button>
+        <button class="icon-button home-link" id="go-home" type="button" aria-label="项目文档，返回手册首页" title="手册首页"><svg aria-hidden="true"><use href="#i-home"/></svg><span class="brand-name">项目文档</span></button>
+      </div>
+      <div class="space-card"><div class="space-avatar" aria-hidden="true"><img id="site-logo" alt=""></div><div class="space-info"><div class="space-title" id="site-title">项目文档</div></div></div>
+      <label class="search-box" for="search-input"><svg aria-hidden="true"><use href="#i-search"/></svg><input id="search-input" type="search" aria-label="搜索全部项目文档" placeholder="搜索文档…" autocomplete="off" spellcheck="false" aria-controls="wiki-nav"><kbd aria-hidden="true">⌘K</kbd></label>
+      <div class="nav-heading"><span>目录</span><div class="nav-actions"><button class="icon-button locate-document" id="locate-document" type="button" aria-label="定位当前文档" aria-controls="wiki-nav" title="定位当前文档" disabled><svg aria-hidden="true"><use href="#i-locate"/></svg></button><button class="icon-button" id="collapse-tree" type="button" aria-label="收起子文档" aria-controls="wiki-nav" title="收起子文档" disabled><svg aria-hidden="true"><use href="#i-collapse-tree"/></svg></button></div></div>
+      <p class="search-status" id="search-status" role="status" aria-live="polite" hidden></p>
+      <nav class="wiki-nav" id="wiki-nav" aria-label="全部项目文档"></nav>
+      <span class="scroll-indicator sidebar-scroll-indicator" id="sidebar-scroll-indicator" aria-label="项目目录滚动位置"></span>
+      <div class="sidebar-footer"><span id="doc-count"></span></div>
+    </aside>
+    <div class="pane-resizer pane-resizer-sidebar" id="resize-sidebar" role="separator" aria-label="项目导航" aria-controls="sidebar" aria-orientation="vertical" aria-describedby="resize-help" tabindex="0" hidden></div>
+    <section class="workspace" aria-label="文档阅读区">
+      <header class="topbar">
+        <button class="icon-button panel-control show-sidebar" id="show-sidebar" aria-label="展开项目导航" aria-controls="sidebar" aria-expanded="false" data-tooltip="展开面板"><svg aria-hidden="true"><use href="#i-panel-expand"/></svg></button>
+        <div class="topbar-copy"><div class="topbar-title" id="topbar-title"></div><div class="topbar-subtitle" id="topbar-subtitle"></div></div>
+        <div class="topbar-actions">
+          <button class="icon-button mobile-toc" id="mobile-toc" aria-label="展开本篇目录" aria-controls="outline" aria-expanded="false"><svg aria-hidden="true"><use href="#i-outline-open"/></svg></button>
+          <button class="icon-button" id="more-actions" aria-label="更多文档操作" aria-controls="reader-menu" aria-expanded="false" title="更多"><svg><use href="#i-more"/></svg></button>
+        </div>
+        <div class="reader-menu" id="reader-menu" hidden><a id="download-markdown" download>下载 Markdown</a><button id="open-content" type="button" hidden>打开 content 文件夹</button><button id="open-typora" type="button" hidden>在 Typora 中打开</button><span id="typora-status" role="status" hidden></span></div>
+      </header>
+      <div class="reading-pane">
+        <div class="cover-banner" id="cover-banner" hidden><img id="cover-image" alt="页面封面"></div>
+        <aside class="outline" id="outline" aria-label="本篇目录">
+          <div class="outline-controls"><button class="icon-button panel-control outline-toggle" id="hide-outline" aria-label="收起本篇目录" aria-controls="outline" aria-expanded="true" data-tooltip="收起目录"><svg aria-hidden="true"><use href="#i-double-left"/></svg></button></div>
+          <nav class="outline-nav" id="outline-nav" aria-label="本篇章节"></nav>
+          <div class="pane-resizer pane-resizer-outline" id="resize-outline" role="separator" aria-label="调整章节目录宽度" aria-controls="outline" aria-orientation="vertical" aria-describedby="resize-help" tabindex="0" hidden></div>
+          <span class="scroll-indicator outline-scroll-indicator" id="outline-scroll-indicator" aria-label="章节目录滚动位置"></span>
+        </aside>
+        <button class="icon-button panel-control outline-reopen" id="show-outline" aria-label="展开本篇目录" aria-controls="outline" aria-expanded="false" data-tooltip="展开目录" data-floating><svg aria-hidden="true"><use href="#i-outline-open"/></svg></button>
+        <div class="document-scroll" id="document-scroll" tabindex="-1"><main class="article" id="article" tabindex="-1" aria-label="文档正文"></main></div>
+        <span class="scroll-indicator document-scroll-indicator" id="document-scroll-indicator" aria-label="正文滚动位置"></span>
+        <button class="back-to-top" id="back-to-top" type="button" aria-label="回到顶部" aria-controls="document-scroll" hidden><svg aria-hidden="true"><use href="#i-back-top"/></svg></button>
+      </div>
+    </section>
+  </div>
+  <button class="drawer-backdrop mobile-backdrop" id="mobile-backdrop" aria-label="关闭导航" tabindex="-1" hidden></button>
+  <span class="sr-only" id="resize-help">拖动调整宽度；左右方向键微调，Shift加速，Home最窄，End最宽，Enter收起，双击恢复默认；拖动时Esc取消。</span>
+  <dialog class="image-viewer" id="image-viewer" aria-label="查看大图"><button class="icon-button viewer-close" id="close-image" aria-label="关闭大图"><svg><use href="#i-close"/></svg></button><img id="viewer-image" alt=""><p id="viewer-caption"></p></dialog>
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+  <noscript><p>此阅读器需要启用 JavaScript。</p></noscript>
+  <script src="./content.js"></script><script type="module" src="/src/main.ts"></script>
+</body>
+</html>

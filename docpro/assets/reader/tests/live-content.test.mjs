@@ -1,0 +1,48 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import MarkdownIt from 'markdown-it';
+import {liveMetadata,liveSearch} from '../scripts/live-content.mjs';
+import {pages} from '../scripts/content.mjs';
+
+test('live metadata and search parse only changed Markdown; configuration changes refresh roles',async t=>{
+ const workspace=path.resolve(import.meta.dirname,'../../../.work');
+ await fs.mkdir(workspace,{recursive:true});
+ const source=await fs.mkdtemp(path.join(workspace,'incremental-test-'));
+ t.after(()=>fs.rm(source,{recursive:true,force:true}));
+ await fs.mkdir(path.join(source,'content'));
+ await fs.mkdir(path.join(source,'sources'));
+ await fs.writeFile(path.join(source,'content/home.md'),'# 首页\n\n## 第一章\n正文');
+ await fs.writeFile(path.join(source,'sources/reference.md'),'# 来源\n\n## 引用\n参考文字');
+ const config={schemaVersion:1,project:{id:'test',title:'测试'},home:'content/home.md',sections:[],documents:{},publish:{sources:['sources/reference.md'],assets:[]}};
+ await fs.writeFile(path.join(source,'docpro.config.json'),JSON.stringify(config));
+ const project={source,id:'test'},state={'docpro.config.json':'config-1','content/home.md':'home-1','sources/reference.md':'reference-1'};
+ let calls=0;const parse=MarkdownIt.prototype.parse;
+ MarkdownIt.prototype.parse=function(...args){calls++;return parse.apply(this,args)};
+ t.after(()=>{MarkdownIt.prototype.parse=parse});
+ const first=await liveMetadata(project,{state});
+ assert.equal(calls,2);
+ const previous={state,payload:first.payload};calls=0;
+ await liveMetadata(project,{state,previous});assert.equal(calls,0);
+ await fs.writeFile(path.join(source,'content/home.md'),'# 新首页\n\n## 新章节\n新的正文');
+ const changed={...state,'content/home.md':'home-2'};calls=0;
+ const second=await liveMetadata(project,{state:changed,previous});
+ assert.equal(calls,1);
+ assert.equal(second.payload.pages[0].title,'新首页');
+ assert.equal(second.payload.pages[0].presentation.headings[0].title,'新章节');
+ calls=0;await liveMetadata(project,{state:{...changed,'docpro.config.json':'config-2'},previous:{state:changed,payload:second.payload}});
+ assert.equal(calls,2);
+ const searchRequest={pages:second.payload.pages,files:second.files,assets:{},generated:{},state:changed,cacheDir:path.join(source,'cache')};
+ calls=0;const entries=await liveSearch(searchRequest);assert.equal(calls,2);
+ const searchPrevious={state:changed,generated:{},entries};calls=0;
+ assert.deepEqual(await liveSearch({...searchRequest,previous:searchPrevious}),entries);assert.equal(calls,0);
+ await fs.writeFile(path.join(source,'sources/reference.md'),'# 来源\n更新后的搜索词');
+ calls=0;
+ const updated=await liveSearch({...searchRequest,state:{...changed,'sources/reference.md':'reference-2'},previous:searchPrevious});
+ assert.equal(calls,1);assert.match(updated.find(e=>e.id==='sources/reference.md').text,/更新后的搜索词/);
+ const remaining=await liveSearch({...searchRequest,pages:searchRequest.pages.slice(0,1),previous:searchPrevious});
+ assert.equal(remaining.length,1);
+ // Static validation/build callers still receive full Markdown, without caches.
+ assert.ok((await pages(source)).every(page=>typeof page.markdown==='string'));
+});

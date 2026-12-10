@@ -1,0 +1,10 @@
+.work/
+.preview/
+/index.html
+/references/examples/
+/.validation/
+dist/
+__pycache__/
+*.pyc
+node_modules/
+.DS_Store
