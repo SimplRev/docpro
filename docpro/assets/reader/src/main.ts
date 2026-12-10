@@ -146,12 +146,12 @@ function renderNav(){
   const open=expanded.has(node.id),folder=!node.pageId||node.id.startsWith('section:'),title=escape(node.title),id=escape(node.id);
   const toggleAttrs=`data-toggle="${id}" aria-expanded="${open}"`;
   const chevron='<svg aria-hidden="true"><use href="#i-chevron"/></svg>';
-  const icon=node.depth===0||folder||payload?.config.mode==='documents'?`<span class="doc-icon" aria-hidden="true">${rootIcon(node.icon||'folder',projectMark)}</span>`:'';
+  const icon=node.depth===0||folder||payload?.config.mode==='documents'?`<span class="doc-icon" aria-hidden="true">${rootIcon(node.icon||'folder',projectMark,folder?node.children.length:undefined)}</span>`:'';
   const label=`${icon}<span class="doc-label">${title}</span>`;
   const header=folder
-   ?`<button type="button" class="doc-link folder-link" ${toggleAttrs} title="${title}"><span class="tree-toggle" aria-hidden="true">${chevron}</span>${label}</button>`
+   ?`<button type="button" class="doc-link folder-link" ${toggleAttrs} title="${title}" aria-description="${node.children.length} 个直属条目"><span class="tree-toggle" aria-hidden="true">${chevron}</span>${label}</button>`
    :`${node.children.length?`<button type="button" class="tree-toggle" ${toggleAttrs} aria-label="${open?'收起':'展开'}${title}的子文档">${chevron}</button>`:'<span class="tree-toggle-spacer"></span>'}<a class="doc-link" href="${routeURL(node.pageId!)}" data-doc="${escape(node.pageId!)}" title="${title}">${label}</a>`;
-  return `<div class="tree-item" data-depth="${Math.min(node.depth,3)}" data-doc="${escape(node.pageId||'')}"><div class="tree-row">${header}</div>${folder||node.children.length?`<div class="tree-children" ${open?'':'hidden'}>${node.children.map(row).join('')}</div>`:''}</div>`;
+  return `<div class="tree-item" style="--tree-depth:${node.depth}" data-doc="${escape(node.pageId||'')}"><div class="tree-row">${header}</div>${folder||node.children.length?`<div class="tree-children" ${open?'':'hidden'}>${node.children.map(row).join('')}</div>`:''}</div>`;
  };
  $('wiki-nav').innerHTML=roots.map(row).join('');syncNav();
 }

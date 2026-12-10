@@ -12,8 +12,13 @@ const paths:Record<Exclude<RootIcon,'brand'>,string>={
 };
 
 // 图标仅标识根分类，类型和品牌来自内容配置。
-export function rootIcon(name:RootIcon,logo?:string):string {
+export function rootIcon(name:RootIcon,logo?:string,childCount?:number):string {
  if(name==='brand'&&logo)return `<img src="${logo.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]!))}" alt="" aria-hidden="true">`;
+ if((name==='folder'||name==='brand')&&childCount!==undefined){
+  const digits=String(childCount).length, width=24+Math.max(0,digits-3)*6;
+  const fontSize=digits===1?12:digits===2?11:10;
+  return `<svg class="counted-folder" aria-hidden="true" width="${width}" height="22" viewBox="0 0 ${width} 22"><path d="M1.5 4Q1.5 3 2.5 3H9l3 3h${width-14.5}q1 0 1 1v12q0 1-1 1h-${width-5}q-1 0-1-1Z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><text x="${width/2}" y="13" text-anchor="middle" dominant-baseline="central" font-size="${fontSize}" fill="currentColor">${childCount}</text></svg>`;
+ }
  const shape=paths[name==='brand'?'folder':name]||paths.folder;
  return `<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${shape}</svg>`;
 }
