@@ -1,6 +1,4 @@
-import type {RootIcon} from './types';
-export type {RootIcon} from './types';
-const paths:Record<Exclude<RootIcon,'brand'>,string>={
+const paths={
  layout:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M9 9v11"/>',
  architecture:'<rect x="8" y="3" width="8" height="5" rx="1"/><rect x="2" y="16" width="8" height="5" rx="1"/><rect x="14" y="16" width="8" height="5" rx="1"/><path d="M12 8v4M6 16v-4h12v4"/>',
  agent:'<rect x="4" y="7" width="16" height="13" rx="3"/><path d="M12 3v4M1 12v4M23 12v4M9 16h6"/><circle cx="9" cy="12" r="1"/><circle cx="15" cy="12" r="1"/>',
@@ -10,15 +8,18 @@ const paths:Record<Exclude<RootIcon,'brand'>,string>={
  folder:'<path d="M3 7V5h7l2 2h9v13H3Z"/>',
  document:'<path d="M5 3h9l5 5v13H5Z M14 3v5h5 M8 12h8 M8 16h8"/>',
 };
+export type RootIcon=keyof typeof paths|'brand'|`tabler:${string}`;
 
 // 图标仅标识根分类，类型和品牌来自内容配置。
-export function rootIcon(name:RootIcon,logo?:string,childCount?:number):string {
- if(name==='brand'&&logo)return `<img src="${logo.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]!))}" alt="" aria-hidden="true">`;
- if((name==='folder'||name==='brand')&&childCount!==undefined){
-  const digits=String(childCount).length, width=24+Math.max(0,digits-3)*6;
-  const fontSize=digits===1?12:digits===2?11:10;
-  return `<svg class="counted-folder" aria-hidden="true" width="${width}" height="22" viewBox="0 0 ${width} 22"><path d="M1.5 4Q1.5 3 2.5 3H9l3 3h${width-14.5}q1 0 1 1v12q0 1-1 1h-${width-5}q-1 0-1-1Z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><text x="${width/2}" y="13" text-anchor="middle" dominant-baseline="central" font-size="${fontSize}" fill="currentColor">${childCount}</text></svg>`;
+export function rootIcon(name:RootIcon,logo?:string,icons?:Record<string,string>):string {
+ if(name.startsWith('tabler:')){
+  const svg=icons?.[name];
+  // An SVG mask inherits the row colour while leaving supplied markup outside the DOM.
+  if(svg&&/^[A-Za-z0-9+/]+=*$/.test(svg))return `<span class="tabler-glyph" aria-hidden="true" style="--glyph:url(data:image/svg+xml;base64,${svg})"></span>`;
+  return rootIcon('folder');
  }
- const shape=paths[name==='brand'?'folder':name]||paths.folder;
+ if(name==='brand'&&logo)return `<img src="${logo.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]!))}" alt="" aria-hidden="true">`;
+ if(name==='folder'||name==='brand')return '<svg class="folder-glyph" aria-hidden="true" viewBox="0 0 24 22"><path d="M1.5 4Q1.5 3 2.5 3H9l3 3h9.5q1 0 1 1v12q0 1-1 1h-19q-1 0-1-1Z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg>';
+ const shape=Object.hasOwn(paths,name)?paths[name as keyof typeof paths]:paths.folder;
  return `<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${shape}</svg>`;
 }

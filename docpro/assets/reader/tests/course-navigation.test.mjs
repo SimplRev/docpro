@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import vm from 'node:vm';
 import {stripTypeScriptTypes} from 'node:module';
+import {prefixNavigation,prefixedTitle} from '../src/numbering.ts';
 
 const source=await fs.readFile(new URL('../src/main.ts',import.meta.url),'utf8');
 const build=source.match(/function buildNavModel\(\)\{[\s\S]*?\n\}/)?.[0];
@@ -19,6 +20,22 @@ test('来源父子关系覆盖平面存储目录，排序和定位沿新父链',
  assert.equal(roots[0].pageId,home);assert.equal(pageNodes.has(home),false);
  assert.equal(docs.get(home).title,'首页');
  assert.equal(pageNodes.get(child).parent,pageNodes.get(first));assert.equal(pageNodes.get(child).depth,2);
+});
+test('平铺保留日课和补充标签、原链接和父链，不把单一根分类自动平铺',()=>{
+ const dir='content/course/',home=dir+'home.md',first=dir+'day01.md',child=dir+'setup.md',extra=dir+'api.md';
+ const roles={[first]:{order:1,nav:{identity:true},icon:'tabler:terminal-2'},[child]:{order:1,nav:{identity:true},parent:first},[extra]:{order:2,nav:{label:'补充'}}};
+ for(const flat of [false,true]){
+  const pages=[[home,'首页'],[first,'Day01'],[child,'准备'],[extra,'接口']].map(([id,title])=>({id,title,section:'course',presentation:roles[id]}));
+  const pageNodes=new Map(),navNodes=new Map();
+  const roots=vm.runInNewContext(stripTypeScriptTypes(`let roots=[];${build};buildNavModel();roots`),{
+   docs:new Map(pages.map(p=>[p.id,p])),pageNodes,navNodes,home,payload:{config:{sections:[{id:'course',title:'课程内容',landing:home,showChildrenAtRoot:flat}],documents:roles}},
+   sectionLandingPages:()=>new Map([['course',home]]),prefixNavigation,prefixedTitle,$:()=>({}),
+  });
+  assert.equal(roots.length,flat?2:1);assert.equal(navNodes.has('section:course'),!flat);
+  if(flat){assert.deepEqual(Array.from(roots,n=>[n.title,n.pageId,n.icon]),[['Day01',first,'tabler:terminal-2'],['补充 · 接口',extra,'document']]);assert.equal(roots[0].parent,undefined)}
+  assert.equal(pageNodes.get(child).parent,pageNodes.get(first));assert.equal(pageNodes.get(child).depth,flat?1:2);
+  assert.equal(pages[0].title,'首页');
+ }
 });
 test('封面使用显式cover与实际高度，没有配置时不把logo冒充封面',()=>{
  assert.match(source,/payload\.config\.project\.cover/);

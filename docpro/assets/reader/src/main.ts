@@ -129,6 +129,17 @@ function buildNavModel(){
  const orderTree=(node:NavNode,depth:number)=>{node.depth=depth;node.children.sort((a,b)=>a.order-b.order);node.children.forEach(child=>orderTree(child,depth+1))};
  roots.forEach(root=>orderTree(root,0));
  const prefixes=prefixNavigation(roots);
+ // Remove only the visible wrapper, after numbering and document parenting.
+ roots=roots.flatMap((section,index)=>{
+  if(sections[index].showChildrenAtRoot!==true)return [section];
+  navNodes.delete(section.id);
+  for(const child of section.children){
+   child.parent=undefined;
+   child.icon=payload!.config.documents[child.id.replace(/^folder:/,'')]?.icon||(child.pageId?'document':'folder');
+   orderTree(child,0);
+  }
+  return section.children;
+ });
  for(const page of docs.values()){const prefix=prefixes.get(page.id);if(page.id!==home&&prefix!==undefined)page.title=prefixedTitle(page.presentation?.displayTitle||page.title,prefix)}
  $('doc-count').textContent=[...docs.values()].filter(page=>!page.sourceOnly).length+' 篇项目文档';
 }
@@ -146,11 +157,13 @@ function renderNav(){
   const open=expanded.has(node.id),folder=!node.pageId||node.id.startsWith('section:'),title=escape(node.title),id=escape(node.id);
   const toggleAttrs=`data-toggle="${id}" aria-expanded="${open}"`;
   const chevron='<svg aria-hidden="true"><use href="#i-chevron"/></svg>';
-  const icon=node.depth===0||folder||payload?.config.mode==='documents'?`<span class="doc-icon" aria-hidden="true">${rootIcon(node.icon||'folder',projectMark,folder?node.children.length:undefined)}</span>`:'';
-  const label=`${icon}<span class="doc-label">${title}</span>`;
+  const icon=node.depth===0||folder||payload?.config.mode==='documents'?`<span class="doc-icon" aria-hidden="true">${rootIcon(node.icon||'folder',projectMark,payload?.icons)}</span>`:'';
+  const count=folder||node.children.length>0?node.children.length:undefined;
+  const description=count===undefined?'':` aria-description="${count} 个直属条目"`;
+  const label=`${icon}<span class="doc-label">${title}</span>${count===undefined?'':`<span class="doc-count" aria-hidden="true">${count}</span>`}`;
   const header=folder
-   ?`<button type="button" class="doc-link folder-link" ${toggleAttrs} title="${title}" aria-description="${node.children.length} 个直属条目"><span class="tree-toggle" aria-hidden="true">${chevron}</span>${label}</button>`
-   :`${node.children.length?`<button type="button" class="tree-toggle" ${toggleAttrs} aria-label="${open?'收起':'展开'}${title}的子文档">${chevron}</button>`:'<span class="tree-toggle-spacer"></span>'}<a class="doc-link" href="${routeURL(node.pageId!)}" data-doc="${escape(node.pageId!)}" title="${title}">${label}</a>`;
+   ?`<button type="button" class="doc-link folder-link" ${toggleAttrs} title="${title}"${description}><span class="tree-toggle" aria-hidden="true">${chevron}</span>${label}</button>`
+   :`${node.children.length?`<button type="button" class="tree-toggle" ${toggleAttrs} aria-label="${open?'收起':'展开'}${title}的子文档">${chevron}</button>`:'<span class="tree-toggle-spacer"></span>'}<a class="doc-link" href="${routeURL(node.pageId!)}" data-doc="${escape(node.pageId!)}" title="${title}"${description}>${label}</a>`;
   return `<div class="tree-item" style="--tree-depth:${node.depth}" data-doc="${escape(node.pageId||'')}"><div class="tree-row">${header}</div>${folder||node.children.length?`<div class="tree-children" ${open?'':'hidden'}>${node.children.map(row).join('')}</div>`:''}</div>`;
  };
  $('wiki-nav').innerHTML=roots.map(row).join('');syncNav();

@@ -15,12 +15,12 @@ The document navigation SHALL connect siblings and their visible descendants wit
 - **WHEN** search results or the article outline are displayed
 - **THEN** document tree lines are not drawn in those lists.
 
-### Requirement: Direct entry count inside folder icons
-Folder icons in document navigation SHALL display the number of immediate child folders and documents. The number SHALL use the folder label's font family and current colour at semibold weight, centred horizontally and vertically in the folder body.
+### Requirement: Direct entry count at the end of a navigation row
+Folder and parent-document rows SHALL display their number of immediate children as an unbadged, right-aligned number independent of the icon. Leaf documents SHALL omit the count.
 
 #### Scenario: Zero to three digits
 - **WHEN** the folder contains 0 through 999 direct entries
-- **THEN** the icon retains its 19px rendered height and shows the exact count centred in the folder body. Two digits use the midpoint between the one- and three-digit font sizes (12, 11 and 10 SVG units respectively), regardless of expansion. Descendants are excluded and other icons do not change.
+- **THEN** the exact count remains visible at the same right edge regardless of expansion, label length or icon. Descendants are excluded.
 
 ### Requirement: Bidirectional document tree control
 The document tree SHALL offer **收起全部** when any nonempty branch is visibly open, including a partially expanded tree, and **展开全部** when all visible branches are closed.
@@ -32,3 +32,18 @@ The document tree SHALL offer **收起全部** when any nonempty branch is visib
 #### Scenario: Flat lists
 - **WHEN** the tree contains no branches, or the sidebar shows flat search results
 - **THEN** the bulk control is disabled and leaves the document and search query unchanged.
+
+### Requirement: Optional outline icons for project sections
+Projects MAY select a bundled Tabler Outline glyph by name in a section's icon field. The reader SHALL display it offline without changing the project mark, row counts or the existing icons of other projects.
+
+#### Scenario: Mixed project configurations
+- **WHEN** one project opts into a supported `tabler:` icon and another keeps its existing icon
+- **THEN** only the opted-in section uses the new glyph, and switching projects retains each project's configured brand.
+
+#### Scenario: Selecting a new icon offline
+- **WHEN** a maintainer searches the pinned Tabler catalog by English name, category or tag
+- **THEN** they can configure any Outline or Filled result without editing reader code. On refresh, the live reader and static export carry only the selected icons. An unknown name falls back without preventing navigation.
+
+#### Scenario: A section is only a wrapper
+- **WHEN** an engineering project opts to show a section's children at the navigation root
+- **THEN** its immediate children retain their navigation labels, order, links and own children; each can have a configured icon. The section's files and project homepage remain at their original addresses. Other projects keep their existing hierarchy.

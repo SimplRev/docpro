@@ -141,9 +141,9 @@ svg { flex: none; vertical-align: middle; }
 .doc-link.active, .tree-row.active .doc-link, .tree-item.active > .tree-row .doc-link { color: var(--reader-directory-current); font-weight: 500; }
 .doc-icon { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 23px; flex: none; font-size: 18px; line-height: 1; }
 .doc-icon svg { width: 18px; height: 18px; }
-.doc-icon:has(> .counted-folder) { width: auto; }
-.doc-icon .counted-folder { width: auto; height: 19px; }
-.counted-folder text { font-family: inherit; font-weight: 600; font-variant-numeric: tabular-nums; }
+.doc-icon .tabler-glyph { width: 18px; height: 18px; background-color: currentColor; -webkit-mask: var(--glyph) center / contain no-repeat; mask: var(--glyph) center / contain no-repeat; }
+.doc-icon .folder-glyph { width: auto; height: 19px; }
+.doc-count { flex: none; margin-inline-start: auto; text-align: end; color: var(--reader-subtle); font-size: 12px; font-weight: 400; font-variant-numeric: tabular-nums; }
 .doc-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* The elbow belongs to the row; only a non-final sibling carries the trunk past its subtree. */
 .tree-row::before, .tree-item:not(:last-child)::after { content: ""; position: absolute; left: var(--tree-joint); border-left: 1px solid var(--tree-line); pointer-events: none; }
@@ -194,6 +194,7 @@ svg { flex: none; vertical-align: middle; }
 .outline-reopen svg { width: 18px; height: 18px; }
 .document-scroll { flex: 1; min-width: 0; overflow: auto; padding: 40px 36px 80px 44px; overscroll-behavior-y: contain; scroll-padding-top: 24px; scrollbar-width: none; }
 .article { width: 100%; max-width: var(--article-max-width); margin: 0; padding: 0; color: var(--reader-ink); font-size: 16px; line-height: 28px; overflow-wrap: break-word; }
+.article h1:not(.document-title) { line-height: 1.4; }
 .article h1.document-title { display: flex; align-items: flex-start; gap: 9px; margin: 0 0 18px; padding: 0; border: 0; font-size: 34px; font-weight: 600; line-height: 44px; letter-spacing: 0; }
 .title-icon { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 36px; height: 43px; font-size: 31px; line-height: 1; }
 .document-title > span:last-child { min-width: 0; }
