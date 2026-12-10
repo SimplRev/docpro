@@ -8,7 +8,7 @@ import {createTextSearchIndex,searchDocuments,searchSnippet,highlightMatches,typ
 import {bindBackToTop} from './back-to-top';
 import {bindPaneResizers,isSidebarDrawer} from './pane-resize';
 import {bindScrollIndicator} from './scroll-indicator';
-import {sectionLandingPages} from './navigation';
+import {applyTreeBulkAction,sectionLandingPages,treeBulkAction} from './navigation';
 import {createAssetLoader} from './assets';
 import type {ResourceResult} from './deferred-resource';
 import {createPageStore} from './page-content';
@@ -156,7 +156,10 @@ function renderNav(){
  $('wiki-nav').innerHTML=roots.map(row).join('');syncNav();
 }
 function syncCollapseTree(){
- $('collapse-tree').toggleAttribute('disabled',!$('wiki-nav').querySelector('[data-toggle][aria-expanded="true"]:not([hidden] *)'));
+ const button=$<HTMLButtonElement>('collapse-tree'), action=search.value.trim()?undefined:treeBulkAction(roots,expanded);
+ button.disabled=!action;
+ button.title=action==='collapse'?'收起全部':'展开全部';button.setAttribute('aria-label',button.title);
+ button.querySelector('use')!.setAttribute('href',action==='collapse'?'#i-collapse-tree':'#i-expand-tree');
 }
 function syncNav(){
  syncCollapseTree();
@@ -455,7 +458,10 @@ function hintedPage(target:EventTarget|null){
 document.addEventListener('pointerover',event=>{const page=hintedPage(event.target);if(!page)return;clearTimeout(hoverTimer);hoverTimer=setTimeout(()=>prefetch?.hint(page),120)});
 document.addEventListener('pointerout',()=>clearTimeout(hoverTimer));
 document.addEventListener('focusin',event=>{const page=hintedPage(event.target);if(page)prefetch?.hint(page)});
-$('collapse-tree').onclick=()=>{search.value='';expanded.clear();renderNav();persist()};
+$('collapse-tree').onclick=()=>{
+ const action=treeBulkAction(roots,expanded);if(!action||search.value.trim())return;
+ applyTreeBulkAction(action,navNodes.values(),expanded);renderNav();persist();
+};
 $('locate-document').onclick=locateCurrentDocument;
 $('go-home').onclick=()=>{search.value='';renderNav();navigate(home,'',{scroll:0})};
 scroller.addEventListener('scroll',()=>{markOutline();clearTimeout(scrollTimer);scrollTimer=window.setTimeout(savePosition,160)},{passive:true});

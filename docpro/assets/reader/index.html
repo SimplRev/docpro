@@ -23,6 +23,7 @@
     <symbol id="i-locate" viewBox="0 0 24 24"><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/><path d="M12 2v4m0 12v4M2 12h4m12 0h4"/></symbol>
     <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
     <symbol id="i-collapse-tree" viewBox="0 0 24 24"><path d="M5 3h14m-10 4 3 3 3-3m-6 10 3-3 3 3M5 21h14"/></symbol>
+    <symbol id="i-expand-tree" viewBox="0 0 24 24"><path d="M5 3h14M9 10l3-3 3 3m-6 4 3 3 3-3M5 21h14"/></symbol>
     <symbol id="i-double-left" viewBox="0 0 24 24"><path d="m11 5-7 7 7 7m9-14-7 7 7 7"/></symbol>
     <symbol id="i-outline-open" viewBox="0 0 24 24"><path d="M3 5h18M3 12h13M3 19h9"/></symbol>
     <symbol id="i-more" viewBox="0 0 24 24"><circle cx="4" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="20" cy="12" r="1"/></symbol>
@@ -41,7 +42,7 @@
       </div>
       <div class="space-card"><div class="space-avatar" aria-hidden="true"><img id="site-logo" alt=""></div><div class="space-info"><div class="space-title" id="site-title">项目文档</div></div></div>
       <label class="search-box" for="search-input"><svg aria-hidden="true"><use href="#i-search"/></svg><input id="search-input" type="search" aria-label="搜索全部项目文档" placeholder="搜索文档…" autocomplete="off" spellcheck="false" aria-controls="wiki-nav"><kbd aria-hidden="true">⌘K</kbd></label>
-      <div class="nav-heading"><span>目录</span><div class="nav-actions"><button class="icon-button locate-document" id="locate-document" type="button" aria-label="定位当前文档" aria-controls="wiki-nav" title="定位当前文档" disabled><svg aria-hidden="true"><use href="#i-locate"/></svg></button><button class="icon-button" id="collapse-tree" type="button" aria-label="收起子文档" aria-controls="wiki-nav" title="收起子文档" disabled><svg aria-hidden="true"><use href="#i-collapse-tree"/></svg></button></div></div>
+      <div class="nav-heading"><span>目录</span><div class="nav-actions"><button class="icon-button locate-document" id="locate-document" type="button" aria-label="定位当前文档" aria-controls="wiki-nav" title="定位当前文档" disabled><svg aria-hidden="true"><use href="#i-locate"/></svg></button><button class="icon-button" id="collapse-tree" type="button" aria-label="展开全部" aria-controls="wiki-nav" title="展开全部" disabled><svg aria-hidden="true"><use href="#i-expand-tree"/></svg></button></div></div>
       <p class="search-status" id="search-status" role="status" aria-live="polite" hidden></p>
       <nav class="wiki-nav" id="wiki-nav" aria-label="全部项目文档"></nav>
       <span class="scroll-indicator sidebar-scroll-indicator" id="sidebar-scroll-indicator" aria-label="项目目录滚动位置"></span>
