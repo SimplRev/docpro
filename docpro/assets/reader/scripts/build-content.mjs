@@ -10,6 +10,7 @@ import {verifyBuild} from './verify-build.mjs';
 import {fileDigest,assetFilename} from './binary-assets.mjs';
 import {root, moduleDirectory, inventory, pages, mime, isReaderAsset, walk} from './content.mjs';
 import {plainDocuments} from './plain-documents.mjs';
+import {sectionIcons} from './section-icons.mjs';
 
 async function checkOutputDirectory(directory,projectRoot){
  const relativeProject=path.relative(directory,projectRoot);
@@ -95,7 +96,7 @@ export async function buildContent({projectRoot=root,outputDir=path.join(project
   await fs.unlink(path.join(oldChunks,name));
  }
  await fs.rmdir(oldChunks).catch(error=>{if(error.code!=='ENOENT')throw error});
- const payload=JSON.stringify({config,pages:pageMetadata,search,assets,aliases,builtAt:new Date().toISOString()});
+ const payload=JSON.stringify({config,icons:await sectionIcons(config.sections,config.documents),pages:pageMetadata,search,assets,aliases,builtAt:new Date().toISOString()});
  await fs.writeFile(path.join(outputDir,'content.js'),'window.DOCPRO_CONTENT='+payload.replaceAll('<','\\u003c')+';\n');
  const directory=path.join(outputDir,'licenses');await fs.mkdir(directory,{recursive:true});
  const info=JSON.parse(await fs.readFile(path.join(readerRoot,'package.json'),'utf8'));

@@ -6,6 +6,7 @@ import {plainDocuments} from './plain-documents.mjs';
 import {inventory,pages,isReaderAsset,mime} from './content.mjs';
 import {markdownSearchText} from '../src/search.ts';
 import {buildPdfSearch} from './pdf-search.mjs';
+import {sectionIcons} from './section-icons.mjs';
 
 const unchanged=(id,state,previous)=>state[id]!==undefined&&state[id]===previous?.state?.[id];
 
@@ -31,7 +32,7 @@ export async function liveMetadata(project,{state={},previous}={}){
   const stat=await fs.stat(filename);
   assets[id]={mime:mime(filename),bytes:stat.size,url:'live/asset/'+encodeURIComponent(id)+'?v='+Math.trunc(stat.mtimeMs*1000).toString(16)};
  }
- return {payload:{config,pages:metadata,assets,aliases,live:true,builtAt:new Date().toISOString(),search:{src:'live/search',bytes:0}},
+ return {payload:{config,icons:await sectionIcons(config.sections,config.documents),pages:metadata,assets,aliases,live:true,builtAt:new Date().toISOString(),search:{src:'live/search',bytes:0}},
   generated,files:Object.fromEntries(files)};
 }
 

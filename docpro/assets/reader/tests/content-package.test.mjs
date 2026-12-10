@@ -5,6 +5,7 @@ import path from 'node:path';
 import {execFileSync} from 'node:child_process';
 import {root,mime} from '../scripts/content.mjs';
 import {buildContent} from '../scripts/build-content.mjs';
+import {liveMetadata} from '../scripts/live-content.mjs';
 import {readBundle,readTextChunk,verifyBuild,verifyPublicFiles} from '../scripts/verify-build.mjs';
 
 async function fixture(run){
@@ -63,6 +64,22 @@ test('共享阅读器为两个无依赖的项目分别打包；正文、附件�
   assert.deepEqual(await snapshot(projects[i]),before[i]);
  }
  await assert.rejects(verifyBuild({projectRoot:projects[1],directory:outputs[0],readerRoot,contentOnly:true}),/配置与内容包不一致/);
+}));
+
+test('只改章节配置即可换图，实时与静态均不携带整库',()=>fixture(async({temporary,readerRoot,project,put})=>{
+ const source=await project('icons'),file=path.join(source,'docpro.config.json'),config=JSON.parse(await fs.readFile(file,'utf8'));
+ for(const name of ['tabler:rocket','tabler:filled/star']){
+  config.sections[0].icon=name;
+  await put(file,JSON.stringify(config));
+  const live=(await liveMetadata({source,id:'icons'})).payload;
+  const outputDir=path.join(temporary,'export');
+  await buildContent({projectRoot:source,outputDir,readerRoot});
+  const exported=await readBundle(path.join(outputDir,'content.js'));
+  assert.deepEqual(Object.keys(live.icons),[name]);
+  assert.deepEqual(Object.keys(exported.icons),[name]);
+  assert.equal(live.icons[name],exported.icons[name]);
+  assert.equal(live.config.project.logo,'brand/logo.svg');
+ }
 }));
 
 test('单项目重新打包只清理自身过期分块，不改变另一项目内容包',()=>fixture(async({temporary,readerRoot,project,snapshot,put})=>{
