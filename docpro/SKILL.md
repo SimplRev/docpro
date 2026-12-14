@@ -64,6 +64,8 @@ python3 scripts/docpro.py assemble-example PROJECT --example meiruier
 
 **技能自身的版本范围**：Git 管理技能说明、维护方法、公共阅读器、脚本和四类模板；`references/examples/`、`.validation/` 及生成的预览只保留本地。案例修改不进入个人配置同步；新机器从模板开始，案例另按需提供。
 
+维护目录、搜索或缓存时，按[加载与发布](references/engineering.md#加载与发布)分别验证纯文档与工程编排，并检查一个项目建立索引时另一个项目仍能打开。
+
 ## 项目指南与完成条件
 
 工程导航中，只有显示在根级的目录可从内置 Tabler 离线库选图（`python3 scripts/icons.py 关键词`）。所有文档统一用文档图标，包括平铺到根级或带子页的文档；子目录用默认文件夹图标，项目 Logo 保持不变。配置见[内容配置](references/engineering.md#内容配置)。

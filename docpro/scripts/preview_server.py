@@ -137,6 +137,7 @@ class PreviewServer(ThreadingHTTPServer):
         self.identity, registry = managed_profile(self.cache)
         self.registry = Registry(registry)
         self.live = None
+        self._reader_lock = threading.Lock()
         self.token = secrets.token_urlsafe(32)
         self.preferred_port = port
         try:
@@ -150,9 +151,10 @@ class PreviewServer(ThreadingHTTPServer):
     def documents(self, data):
         # Invalidate catalogs when the shared reader changes.
         helper = {**data['liveReader'], 'readerVersion': data['sharedDir']}
-        if self.live is None or self.live.helper != helper:
-            self.live = LiveDocuments(self.cache, helper)
-        return self.live
+        with self._reader_lock:
+            if self.live is None or self.live.helper != helper:
+                self.live = LiveDocuments(self.cache, helper)
+            return self.live
 
     def current_projects(self, data):
         projects = available_projects(self.cache, data)
@@ -160,7 +162,7 @@ class PreviewServer(ThreadingHTTPServer):
                     if p.get('live') and p.get('mode') == 'documents' else p for p in projects]
         if self.live and 'liveReader' in data:
             live = self.documents(data)
-            projects = [live.descriptor(p) if p.get('live') and p['id'] in live.catalogs else p for p in projects]
+            projects = [live.cached_descriptor(p) if p.get('live') else p for p in projects]
         return projects
 
 
@@ -399,7 +401,7 @@ class PreviewHandler(BaseHTTPRequestHandler):
                     documents = self.server.documents(data)
                     identifier = body.get('document')
                     model = documents.catalog(project)
-                    if not isinstance(identifier, str) or not any(p['id'] == identifier for p in model['payload']['pages']):
+                    if not isinstance(identifier, str) or identifier not in model['page_ids']:
                         raise ValueError('当前文档不存在，请刷新页面')
                     directory = Path(project['source'])
                     filename = None if identifier in model['generated'] else documents.original(project, identifier)

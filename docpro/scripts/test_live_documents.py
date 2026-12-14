@@ -1,5 +1,6 @@
 """Real Node metadata + HTTP source reads, without writing a content package."""
 import http.client
+from concurrent.futures import ThreadPoolExecutor
 import json
 import os
 from pathlib import Path
@@ -53,7 +54,7 @@ class LiveReadingTests(unittest.TestCase):
         updated = {**self.manifest, 'sharedDir': 'shared/updated'}
         replacement = self.server.documents(updated)
         self.assertIsNot(replacement, original)
-        self.assertEqual(replacement.catalogs, {})
+        self.assertIs(replacement.cached_descriptor(self.project), self.project)
         self.assertIs(self.server.documents(updated), replacement)
 
     def close(self):
@@ -130,6 +131,43 @@ class LiveReadingTests(unittest.TestCase):
                 self.assertEqual(status, 200, body)
                 self.assertEqual(opener.call_args.args[0], ['/usr/bin/open', '-a', 'Typora', str(self.source), str(self.source / '笔记.md')])
 
+    def test_slow_search_does_not_block_another_project_or_repeat_indexing(self):
+        other = self.root / 'other'
+        other.mkdir()
+        (other / 'second.md').write_text('# 第二个项目', encoding='utf-8')
+        project = {**self.project, 'id': 'other', 'readingId': 'other', 'source': str(other)}
+        self.manifest['projects'].append(project)
+        self.registry.sync_projects(self.manifest['projects'])
+        (self.cache / 'projects.json').write_text(json.dumps(self.manifest), encoding='utf-8')
+        self.metadata()
+        started, release = threading.Event(), threading.Event()
+        queries = []
+
+        def query(helper, request):
+            if request.get('action') == 'search':
+                queries.append(request['cacheDir'])
+                started.set()
+                if not release.wait(12):
+                    raise AssertionError('indexing was never released')
+            return reader_query(helper, request)
+
+        with patch('live_documents.reader_query', side_effect=query), ThreadPoolExecutor(3) as pool:
+            first = pool.submit(self.request, '/p/notes/live/search')
+            try:
+                self.assertTrue(started.wait(5))
+                duplicate = pool.submit(self.request, '/p/notes/live/search')
+                other_page = pool.submit(self.request, '/p/other/content.js')
+                status, _, script = other_page.result(timeout=5)
+                self.assertEqual(status, 200)
+                self.assertIn(b'second.md', script)
+                self.assertFalse(first.done())
+            finally:
+                release.set()
+            status, _, body = first.result()
+            self.assertEqual(status, 200)
+            self.assertEqual(duplicate.result()[2], body)
+            self.assertEqual(len(queries), 1)
+
     def test_unchanged_refresh_and_search_reuse_memory_but_saved_files_invalidate(self):
         self.metadata()
         self.request('/p/notes/live/search')
@@ -168,6 +206,7 @@ class LiveReadingTests(unittest.TestCase):
         reader = LiveDocuments(self.cache, self.helper)
         reader.catalog(self.project)
         renamed = {**self.project, 'title': '新项目别名'}
+        self.assertIs(reader.cached_descriptor(renamed), renamed)
         self.assertEqual(reader.catalog(renamed)['payload']['config']['project']['title'], '新项目别名')
 
     def test_failed_refresh_is_retried_without_poisoning_cached_catalog(self):
@@ -178,6 +217,7 @@ class LiveReadingTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'fixture error'):
                 reader.catalog(self.project, refresh=True)
         self.assertIs(reader.catalog(self.project), previous)
+        self.assertNotIn('新增.md', reader.cached_descriptor(self.project)['pages'])
         updated = reader.catalog(self.project, refresh=True)
         self.assertIn('新增.md', updated['files'])
         with patch('live_documents.reader_query', side_effect=AssertionError('unexpected rebuild')):

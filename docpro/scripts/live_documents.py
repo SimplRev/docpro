@@ -58,50 +58,88 @@ def input_state(project):
     return state
 
 
+class _ProjectCache:
+    def __init__(self):
+        self.lock = threading.RLock()
+        self.catalog = None
+        self.search = None
+
+
+def _options(project):
+    return {**{key: project.get(key) for key in ('id', 'source', 'mode', 'title')},
+            'ignore': tuple(project.get('ignore') or ())}
+
+
 class LiveDocuments:
     def __init__(self, cache, helper):
         self.cache = Path(cache)
         self.helper = helper
-        self.catalogs = {}
-        self.searches = {}
-        self.lock = threading.RLock()
+        self._projects = {}
+        self._lock = threading.Lock()
+
+    def _project(self, project):
+        with self._lock:
+            key = project['id']
+            if key not in self._projects:
+                self._projects[key] = _ProjectCache()
+            return self._projects[key]
 
     def catalog(self, project, refresh=False):
-        with self.lock:
-            previous = self.catalogs.get(project['id'])
-            options = {key: project.get(key) for key in ('id', 'source', 'mode', 'title', 'ignore')}
+        cache = self._project(project)
+        with cache.lock:
+            previous = cache.catalog
+            options = _options(project)
             same_options = previous is not None and previous['options'] == options
-            if refresh or not same_options:
-                # Capture before reading: a concurrent save will be detected on
-                # the next refresh, rather than stamping old data with new stats.
-                state = input_state(project)
-                if same_options and previous['state'] == state:
-                    return previous
-                request = {'project': project, 'state': state}
-                if same_options and project.get('mode') != 'documents':
-                    request['previous'] = {'state': previous['state'], 'payload': previous['payload']}
-                model = reader_query(self.helper, request)
-                script = ('window.DOCPRO_CONTENT=' + json.dumps(model['payload'], ensure_ascii=False).replace('<', '\\u003c') + ';\n').encode('utf-8')
-                previous = {'options': options, 'state': state, 'script': script, **model}
-                self.catalogs[project['id']] = previous
-                if not same_options:
-                    self.searches.pop(project['id'], None)
-            return previous
+            if same_options and not refresh:
+                return previous
+            # Capture before reading: a concurrent save will be detected on
+            # the next refresh, rather than stamping old data with new stats.
+            state = input_state(project)
+            if same_options and previous['state'] == state:
+                return previous
+            request = {'project': project, 'state': state}
+            if same_options and project.get('mode') != 'documents':
+                request['previous'] = {'state': previous['state'], 'payload': previous['payload']}
+            model = reader_query(self.helper, request)
+            script = ('window.DOCPRO_CONTENT=' + json.dumps(model['payload'], ensure_ascii=False).replace('<', '\\u003c') + ';\n').encode('utf-8')
+            pages = [page['id'] for page in model['payload']['pages']]
+            complete = {**model, 'options': options, 'state': state, 'script': script,
+                        'pages': pages, 'page_ids': frozenset(pages)}
+            if not same_options:
+                cache.search = None
+            # Only publish a complete snapshot. Registry reads never wait for a parser.
+            with self._lock:
+                cache.catalog = complete
+            return complete
+
+    @staticmethod
+    def _descriptor(project, model):
+        return {**project, 'home': model['payload']['config']['home'], 'pages': model['pages']}
+
+    def cached_descriptor(self, project):
+        with self._lock:
+            cache = self._projects.get(project['id'])
+            model = cache.catalog if cache else None
+        if model is None or model['options'] != _options(project):
+            return project
+        return self._descriptor(project, model)
 
     def descriptor(self, project, refresh=False):
-        payload = self.catalog(project, refresh)['payload']
-        return {**project, 'home': payload['config']['home'], 'pages': [p['id'] for p in payload['pages']]}
+        return self._descriptor(project, self.catalog(project, refresh))
 
     def document(self, project, identifier):
         model = self.catalog(project)
-        if not any(p['id'] == identifier for p in model['payload']['pages']):
+        if identifier not in model['page_ids']:
             raise FileNotFoundError('文档不存在，请刷新页面')
         if identifier in model['generated']:
             return model['generated'][identifier]
-        return self.original(project, identifier).read_bytes().decode('utf-8')
+        return self._original(project, model, identifier).read_bytes().decode('utf-8')
 
     def original(self, project, identifier, asset=False):
-        model = self.catalog(project)
+        return self._original(project, self.catalog(project), identifier, asset)
+
+    @staticmethod
+    def _original(project, model, identifier, asset=False):
         if asset and identifier not in model['payload']['assets']:
             raise FileNotFoundError('附件不存在，请刷新页面')
         filename = model['files'].get(identifier)
@@ -114,9 +152,10 @@ class LiveDocuments:
         return filename
 
     def search(self, project):
-        with self.lock:
+        cache = self._project(project)
+        with cache.lock:
             model = self.catalog(project)
-            previous = self.searches.get(project['id'])
+            previous = cache.search
             if previous is not None and previous['state'] == model['state']:
                 return previous['entries']
             entries = reader_query(self.helper, {'action': 'search', 'pages': model['payload']['pages'],
@@ -124,5 +163,5 @@ class LiveDocuments:
                                   'assets': model['payload']['assets'], 'state': model['state'],
                                   'previous': previous,
                                   'cacheDir': str(self.cache / 'search-cache' / project['id'])})
-            self.searches[project['id']] = {'state': model['state'], 'generated': model['generated'], 'entries': entries}
+            cache.search = {'state': model['state'], 'generated': model['generated'], 'entries': entries}
             return entries
