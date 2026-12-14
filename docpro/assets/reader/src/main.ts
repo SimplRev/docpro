@@ -1,14 +1,16 @@
 import './style.css';
-import type {Page,Payload,PrefixRule,RootIcon,DocConfig} from './types';
+import type {Page,Payload} from './types';
 import {renderMarkdown,escape} from './render';
-import {rootIcon} from './icons';
-import {documentRole,headingRole} from './document-structure';
-import {prefixNavigation,prefixedTitle,headingPrefixes,stripTitlePrefix} from './numbering';
+import {buildDocumentTree,type NavNode} from './document-tree';
+import {renderDocumentTree} from './document-tree-view';
+import {routeURL} from './html';
+import {headingRole} from './document-structure';
+import {prefixedTitle,headingPrefixes,stripTitlePrefix} from './numbering';
 import {createTextSearchIndex,searchDocuments,searchSnippet,highlightMatches,type SearchEntry} from './search';
 import {bindBackToTop} from './back-to-top';
 import {bindPaneResizers,isSidebarDrawer} from './pane-resize';
 import {bindScrollIndicator} from './scroll-indicator';
-import {applyTreeBulkAction,sectionLandingPages,treeBulkAction} from './navigation';
+import {applyTreeBulkAction,treeBulkAction} from './navigation';
 import {createAssetLoader} from './assets';
 import type {ResourceResult} from './deferred-resource';
 import {createPageStore} from './page-content';
@@ -28,14 +30,13 @@ const documentLogo=new URL('./docpro-document.svg',import.meta.url).href;
 let globalNavigation:ReturnType<typeof initGlobalNavigation>|undefined;
 const home=initialConfig?.home||'content/首页.md',storageKey=`docpro:${initialConfig?.project.id||location.pathname}:reader-v1`;
 interface SavedState {lastDoc?:string;positions?:Record<string,number>;sidebarCollapsed?:boolean;outlineCollapsed?:boolean}
-interface NavNode {order:number;id:string;title:string;icon?:RootIcon;pageId?:string;prefixRule?:PrefixRule;parent?:NavNode;children:NavNode[];depth:number}
 let saved:SavedState={};
 try{saved=JSON.parse(localStorage.getItem(storageKey)||'{}')||{}}catch{}
 let outlineCollapsed=Boolean(saved.outlineCollapsed);
 const positions:Record<string,number>=saved.positions&&typeof saved.positions==='object'?saved.positions:{};
 const expanded=new Set<string>();
 const folderLinkPrefix='#docpro-folder=';
-const docs=new Map<string,Page>(),navNodes=new Map<string,NavNode>(),pageNodes=new Map<string,NavNode>();
+let docs=new Map<string,Page>(),navNodes=new Map<string,NavNode>(),pageNodes=new Map<string,NavNode>();
 let downloadURL:string|undefined;
 let roots:NavNode[]=[],payload:Payload|undefined,current:Page|undefined,activeDoc:string|undefined,mountedDoc:string|undefined;
 let searchIndex:SearchEntry[]|undefined,searchController:AbortController|undefined;
@@ -47,7 +48,6 @@ let explicitHeading:HTMLElement|undefined,headingFeedback:Animation|undefined;
 let scrollTimer:number|undefined,routeFrame:number|undefined;
 const mobile=()=>isSidebarDrawer(innerWidth);
 const compactOutline=()=>matchMedia('(max-width: 1000px)').matches;
-const routeURL=(id:string,anchor='')=>'#/'+encodeURIComponent(id)+(anchor?'/'+encodeURIComponent(anchor):'');
 function readRoute(){
  if(location.hash.startsWith('#doc=')){const params=new URLSearchParams(location.hash.slice(1));const id=params.get('doc')||home;return {id:docs.has(id)?id:home,anchor:params.get('anchor')||''}}
  const parts=location.hash.slice(2).split('/');let id='',anchor='';
@@ -92,57 +92,6 @@ function downloadName(href:string,page:Page):string|undefined{
  const asset=payload.assets[target.id];
  return asset&&!/^(?:image\/|video\/|audio\/|application\/pdf(?:;|$))/i.test(asset.mime)?target.id.split('/').pop():undefined;
 }
-function buildNavModel(){
- navNodes.clear();pageNodes.clear();
- const node=(id:string,title:string,parent?:NavNode):NavNode=>{const value:NavNode={order:0,id,title,parent,children:[],prefixRule:{identity:true},depth:parent?parent.depth+1:0};navNodes.set(id,value);return value};
- if(payload!.config.mode==='documents'){
-  const addDirectory=(entry:NonNullable<DocConfig['tree']>[number],parent?:NavNode):NavNode=>{
-   const value=node(entry.id,entry.title,parent);value.icon=entry.kind;
-   if(entry.kind==='document'&&entry.pageId){value.pageId=entry.pageId;pageNodes.set(entry.pageId,value)}
-   value.children=entry.children.map(child=>addDirectory(child,value));return value;
-  };
-  roots=(payload!.config.tree||[]).map(entry=>addDirectory(entry));
-  $('doc-count').textContent=[...docs.values()].filter(page=>!page.generated).length+' 篇文档';return;
- }
- const add=(parent:NavNode,pages:Page[],prefix:string)=>{
-  const direct=pages.filter(page=>page.id.startsWith(prefix)&&!page.id.slice(prefix.length).includes('/')).sort((a,b)=>a.id.localeCompare(b.id,'zh-CN',{numeric:true}));
-  for(const page of direct){const child=node(page.id,page.presentation?.displayTitle||page.title,parent);child.prefixRule=page.presentation?.nav;child.order=page.presentation!.order!;child.pageId=page.id;parent.children.push(child);pageNodes.set(page.id,child)}
-  const folders=[...new Set(pages.filter(page=>page.id.startsWith(prefix)&&page.id.slice(prefix.length).includes('/')).map(page=>page.id.slice(prefix.length).split('/')[0]))].sort((a,b)=>a.localeCompare(b,'zh-CN',{numeric:true}));
-  for(const folder of folders){const child=node('folder:'+prefix+folder+'/',folder.replace(/^\d+-/,''),parent),role=documentRole(prefix+folder+'/',payload!.config.documents);child.prefixRule=role.nav;child.order=role.order;if(role.displayTitle)child.title=role.displayTitle;add(child,pages,prefix+folder+'/');parent.children.push(child)}
-  parent.children.sort((a,b)=>a.order-b.order);
- };
- const sections=payload!.config.sections;
- const landingPages=sectionLandingPages(sections,new Set(docs.keys()));
- roots=sections.map(section=>{
-  const root=node('section:'+section.id,section.title);root.icon=section.icon;
-  const pages=[...docs.values()].filter(page=>page.section===section.id&&!page.sourceOnly&&page.id!==home);
-  add(root,pages,'content/'+section.id+'/');
-  root.pageId=landingPages.get(section.id)||root.pageId;
-  return root;
- });
- // 来源教程的父子文档关系独立于磁盘目录；配置层已排除循环与跨分类引用。
- for(const page of docs.values()){
-  const child=pageNodes.get(page.id),parent=page.presentation?.parent?pageNodes.get(page.presentation.parent):undefined;
-  if(!child||!parent||child===parent||!child.parent)continue;
-  child.parent.children=child.parent.children.filter(item=>item!==child);child.parent=parent;parent.children.push(child);
- }
- const orderTree=(node:NavNode,depth:number)=>{node.depth=depth;node.children.sort((a,b)=>a.order-b.order);node.children.forEach(child=>orderTree(child,depth+1))};
- roots.forEach(root=>orderTree(root,0));
- const prefixes=prefixNavigation(roots);
- // Remove only the visible wrapper, after numbering and document parenting.
- roots=roots.flatMap((section,index)=>{
-  if(sections[index].showChildrenAtRoot!==true)return [section];
-  navNodes.delete(section.id);
-  for(const child of section.children){
-   child.parent=undefined;
-   if(!child.pageId)child.icon=payload!.config.documents[child.id.slice('folder:'.length)]?.icon;
-   orderTree(child,0);
-  }
-  return section.children;
- });
- for(const page of docs.values()){const prefix=prefixes.get(page.id);if(page.id!==home&&prefix!==undefined)page.title=prefixedTitle(page.presentation?.displayTitle||page.title,prefix)}
- $('doc-count').textContent=[...docs.values()].filter(page=>!page.sourceOnly).length+' 篇项目文档';
-}
 function prefetchPages(nodes:readonly NavNode[]){
  return directPageIds(nodes).flatMap(id=>{const page=docs.get(id);return page?.body?[{id,bytes:page.body.bytes}]:[]});
 }
@@ -153,21 +102,7 @@ function prefetchChildren(id:string){
 function renderNav(){
  if(renderSearch()){syncNav();return}
  $('search-status').hidden=true;
- const row=(node:NavNode):string=>{
-  const open=expanded.has(node.id),folder=!node.pageId||(payload?.config.mode!=='documents'&&node.id.startsWith('section:')),title=escape(node.title),id=escape(node.id);
-  const toggleAttrs=`data-toggle="${id}" aria-expanded="${open}"`;
-  const chevron='<svg aria-hidden="true"><use href="#i-chevron"/></svg>';
-  const glyph=folder?(node.depth===0&&node.icon?node.icon:'folder'):'document';
-  const icon=`<span class="doc-icon" aria-hidden="true">${rootIcon(glyph,projectMark,payload?.icons)}</span>`;
-  const count=folder||node.children.length>0?node.children.length:undefined;
-  const description=count===undefined?'':` aria-description="${count} 个直属条目"`;
-  const label=`${icon}<span class="doc-label">${title}</span>${count===undefined?'':`<span class="doc-count" aria-hidden="true">${count}</span>`}`;
-  const header=folder
-   ?`<button type="button" class="doc-link folder-link" ${toggleAttrs} title="${title}"${description}><span class="tree-toggle" aria-hidden="true">${chevron}</span>${label}</button>`
-   :`${node.children.length?`<button type="button" class="tree-toggle" ${toggleAttrs} aria-label="${open?'收起':'展开'}${title}的子文档">${chevron}</button>`:'<span class="tree-toggle-spacer"></span>'}<a class="doc-link" href="${routeURL(node.pageId!)}" data-doc="${escape(node.pageId!)}" title="${title}"${description}>${label}</a>`;
-  return `<div class="tree-item" style="--tree-depth:${node.depth}" data-doc="${escape(node.pageId||'')}"><div class="tree-row">${header}</div>${folder||node.children.length?`<div class="tree-children" ${open?'':'hidden'}>${node.children.map(row).join('')}</div>`:''}</div>`;
- };
- $('wiki-nav').innerHTML=roots.map(row).join('');syncNav();
+ $('wiki-nav').innerHTML=renderDocumentTree(roots,expanded,projectMark,payload?.icons);syncNav();
 }
 function syncCollapseTree(){
  const button=$<HTMLButtonElement>('collapse-tree'), action=search.value.trim()?undefined:treeBulkAction(roots,expanded);
@@ -434,7 +369,10 @@ async function start(value:Payload){
   if(payload!==value)return;projectMark=mark||documentLogo;$<HTMLImageElement>('site-logo').src=projectMark;$<HTMLLinkElement>('site-icon').href=projectMark;renderNav();
  }).catch(()=>{});
  searchController?.abort();searchController=undefined;searchIndex=undefined;
- docs.clear();for(const doc of value.pages)docs.set(doc.id,doc);app.hidden=false;buildNavModel();
+ const tree=buildDocumentTree(value.config,value.pages);
+ ({roots,docs,navNodes,pageNodes}=tree);
+ $('doc-count').textContent=tree.count+(value.config.mode==='documents'?' 篇文档':' 篇项目文档');
+ app.hidden=false;
  let initial=readRoute();if(!location.hash.startsWith('#/')&&!location.hash.startsWith('#doc=')&&saved.lastDoc&&docs.has(saved.lastDoc))initial={id:saved.lastDoc,anchor:''};
  const {refreshTree,...state}=history.state||{};
  const preserveTree=state.doc===initial.id&&Array.isArray(refreshTree);

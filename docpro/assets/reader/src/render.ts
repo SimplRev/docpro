@@ -10,7 +10,8 @@ import {bindDeferredResources,type ResourceResult} from './deferred-resource';
 import 'highlight.js/styles/github.css';
 import 'katex/dist/katex.min.css';
 import './source-rich-content.css';
-export const escape=(s:string)=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]!));
+import {escape} from './html';
+export {escape};
 // ==text== syntax and <mark> rendering: https://github.com/markdown-it/markdown-it-mark
 const md=new MarkdownIt({html:true,linkify:true,breaks:false}).use(footnote).use(tasks).use(installMath).use(mark);
 md.renderer.rules.fence=(tokens,index)=>{
