@@ -4,47 +4,74 @@ English | [简体中文](README.md)
 
 ![Local reader](https://img.shields.io/badge/reader-local-blue) ![Markdown](https://img.shields.io/badge/format-Markdown-green) ![KaTeX](https://img.shields.io/badge/math-KaTeX-orange) ![Mermaid](https://img.shields.io/badge/diagrams-Mermaid-red) ![PDF text search](https://img.shields.io/badge/PDF-text%20search-blueviolet)
 
-Docpro is a local, browser-based **Markdown reader** and **documentation tool**. It brings document folders from multiple projects into one reader. For projects you maintain with an agent, **the agent keeps the docs up to date as the project changes**.
+**Three months from now, the person taking over this project might be you.**
 
-Project documentation has two tracks. The **visible track** gives readers the big picture and highlights **what they need to know**. The **background track** complements it with **implementation details, source links, and clarifications**, as well as scripts, resources, and logs.
+Docpro brings Markdown folders from different projects into one local reader. It also gives you and your AI agents a way to maintain those docs together. Your notes, research and manuals stay in their own folders, a browser tab away.
 
-## Problems Docpro addresses
+**You get the current answer. Whoever picks up the work can trace it back to the evidence.** That still works after you start a fresh chat, switch models or move to a different tool.
 
-1. Local projects live in different folders, making it hard to get an overview.
-2. Agents can leave docs behind as they work, making it harder for the next agent to pick up where they left off.
+[Quick start](#quick-start) · [Reader screenshots](#reader-screenshots) · [Agent guide](docpro/SKILL.md#按任务进入)
 
-## What Docpro does
+## “Can we tell customers they can export 100,000 rows yet?”
 
-- Runs a local reader you can open in your browser. Register document folders to switch between them in one place.
+The spec says 100,000. Someone in chat said the test passed. The help page still says 10,000. You have three records and a customer waiting for an answer.
 
-  The read-only viewer supports Markdown, math, Mermaid diagrams, media, and text search in PDFs with a text layer.
+Here’s how you might document that decision in Docpro.
 
-- Supports two kinds of documentation projects:
+> **The current limit is 10,000 rows per export.** We tested 100,000 rows in staging. That change has yet to ship. For larger exports, split the data by date.
 
-  1. **Documents only:** Register an existing folder, such as your notes. Docpro does not create a background track.
-  2. **Project documentation:** Ask the agent to start from scratch or reorganize existing docs. It creates a `docpro/` workspace at the project root, sets up both tracks, and **writes the maintenance instructions to `AGENTS.md`**. As the agent works on the project, **it updates both tracks together**.
+That paragraph goes in the **reader-facing docs**. The test build, dataset, results and a list of pages to revisit at launch go in the **supporting notes**.
 
-## How to use Docpro
+| | Reader-facing docs · `content/` | Supporting notes · `.docpro/` |
+| --- | --- | --- |
+| Question | What can I do today? What are the limits? | What supports that answer? What else changes if it’s updated? |
+| Contents | Decisions, key design choices, instructions and risks | Sources, clarifications, affected pages and relevant history |
+| Entry point | Browse or search in the reader | Follow the topic index to the main page, evidence and related docs |
 
-Ask your agent:
+**Would leaving this detail out change someone’s decision?** If so, put it in the reader-facing docs, however technical it is. The reader omits supporting notes by default. You still control file permissions.
 
-- “Install this skill: https://github.com/SimplRev/docpro”
-- “Use Docpro to create or reorganize the documentation for this project.” By default, the agent keeps the originals. When it finishes, it lists any redundant originals and asks whether to delete them.
-- “Register this folder of notes, interview prep materials, or other documents with my local Docpro reader.”
-- “What's the address of my local Docpro reader?”
+## Pick up where another agent left off
 
-As you continue working with the agent, **your project work, reader-facing docs, and background files stay in sync**.
+When you set up project docs, Docpro adds a starting point to the project’s `AGENTS.md`. From there, an agent can use `docpro/.docpro/index.json` to find the main page for a topic, its supporting material, sources and related pages.
 
-## Required reading for agents
+When the higher limit ships, the next agent knows what to check. Confirm which release and customers it applies to, update the main page, then revisit the help page and examples that cite the old limit. The earlier test remains traceable, and readers get the current answer.
 
-[Docpro CLI guide: register documents, initialize a project, and start the reader](docpro/SKILL.md#按任务进入)
+**The reader displays your files. You and agents following the guide verify and update them.** The files stay with your project and can travel with it in Git. Anyone with access can use them, even in a different tool or a fresh session with no chat history.
 
----
+[How to maintain both tracks](docpro/references/method.md) · [Example topic index](docpro/references/engineering.md#暗线索引)
 
-Original project code and the three AI-generated covers are provided under the [MIT License](LICENSE); third-party components retain [their respective licenses](docpro/assets/reader/THIRD_PARTY_NOTICES.md).
+## Quick start
 
-Reader screenshots
+**Already have a folder of notes?** Run this from the repository root, replacing the path with your Markdown folder. Registration stays local, leaves the folder untouched and requires no AI model.
+
+```sh
+python3 docpro/scripts/runtime.py register '/path/to/notes'
+```
+
+**Want an agent to help maintain a project?** Send these requests to an agent that supports skills.
+
+> Install the Docpro skill from <https://github.com/SimplRev/docpro>.
+
+> Use Docpro to organize this project’s docs. Start with the question people ask most often. Record the current answer, its sources and what still needs checking. Keep the originals and send me the reader link.
+
+When reorganizing docs, the agent keeps the originals by default and lists redundant files alongside their new locations. You decide what to delete.
+
+Both modes use one local, read-only browser interface for Markdown, math, Mermaid diagrams, media and text search in PDFs with a text layer. Refresh the page after editing a file.
+
+The first build requires Python 3.10+, Node.js 22.18+ and npm. Docpro runs on macOS, Linux and Windows. On macOS and Windows the regular reader sets up automatic startup at login by default. See [local runtime details](docpro/references/engineering.md#本机统一运行环境).
+
+## See across projects
+
+You can use an ordinary Docpro project as a personal or team home page. Keep shared decisions, current priorities and links to individual projects there. For example, the team page says who signs off on a release. The product docs tell you how many rows you can export.
+
+This arrangement takes just folders and links. Teams can share one policy while each project keeps the context someone needs to take it over.
+
+## Reader screenshots
+
+![A PyCharm tutorial with section navigation, highlights and screenshots](https://raw.githubusercontent.com/calmplay/obnet-picbed/2c219bd109648e13b766cdd6279b707874fe3a77/img/docpro/reading.png)
 
 ![LaTeX font sizes and the source code below them](https://raw.githubusercontent.com/calmplay/obnet-picbed/2c219bd109648e13b766cdd6279b707874fe3a77/img/docpro/latex.png)
 
-![A PyCharm tutorial with section navigation, highlights and screenshots](https://raw.githubusercontent.com/calmplay/obnet-picbed/2c219bd109648e13b766cdd6279b707874fe3a77/img/docpro/reading.png)
+---
+
+The [MIT License](LICENSE) covers the original code and three AI-generated covers. Third-party components retain [their respective licenses](docpro/assets/reader/THIRD_PARTY_NOTICES.md).
