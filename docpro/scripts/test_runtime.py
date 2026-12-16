@@ -283,6 +283,72 @@ class RuntimeTests(unittest.TestCase):
             runtime.ensure_runtime(self.root, start=False)
         self.assertEqual(list(actual.iterdir()), [])
 
+    def test_global_root_and_stale_live_focus(self):
+        hub = self.project('.docpro', 'global-test')
+        with patch.object(Path, 'home', return_value=self.workspace):
+            self.assertEqual(docpro.initialization_paths(hub), (hub, hub))
+            root = hub / '.docpro/runtime'
+            self.assertEqual(runtime.runtime_root(), root)
+            runtime.ensure_runtime(target=hub, start=False)
+            registry = root / 'register.json'
+            saved = json.loads(registry.read_bytes())
+            saved['nodes'][0]['focus'] = _url('content/new.md', 'section')
+            registry.write_text(json.dumps(saved))
+            runtime.ensure_runtime(start=False)
+            self.assertEqual(json.loads(registry.read_bytes()), saved)
+            projects = runtime.manifest(root)['projects']
+            view = runtime.Registry(registry).view(projects)
+            self.assertEqual(view['nodes'][0]['focus'], saved['nodes'][0]['focus'])
+            for target in (root, hub / '.docpro', hub):
+                with self.assertRaises(ValueError):
+                    runtime.ensure_runtime(target=target, documents=True, start=False)
+            self.assertFalse((self.workspace / 'AGENTS.md').exists())
+            self.assertFalse((hub / 'docpro').exists())
+            config = hub / 'docpro.config.json'
+            config.write_text(config.read_text().replace('global-test', 'other-id'))
+            with self.assertRaises(ValueError):
+                runtime.ensure_runtime(start=False)
+            self.assertEqual(json.loads(registry.read_bytes()), saved)
+
+    def test_offline_upgrade_conflict_and_rollback(self):
+        hub = self.workspace / '.docpro'
+        stage = self.workspace / 'stage'
+        runtime.ensure_runtime(self.root, self.project(), start=False)
+        before = (self.root / 'register.json').read_bytes()
+        self.root.rename(hub)
+        with patch.object(Path, 'home', return_value=self.workspace):
+            with self.assertRaises(ValueError):
+                runtime.ensure_runtime(start=False)
+            hub.rename(stage)
+            new = runtime.runtime_root()
+            new.parent.mkdir(parents=True)
+            stage.rename(new)
+            (hub / 'register.json').write_text('conflict')
+            with self.assertRaises(ValueError):
+                runtime.ensure_runtime(start=False)
+            self.assertEqual((hub / 'register.json').read_text(), 'conflict')
+            (hub / 'register.json').unlink()
+            with patch.object(runtime, 'dependencies', side_effect=RuntimeError):
+                with self.assertRaises(RuntimeError):
+                    runtime.ensure_runtime(start=False)
+            new.rename(stage)
+            new.parent.rmdir()
+            hub.rmdir()
+            stage.rename(hub)
+            self.assertEqual((hub / 'register.json').read_bytes(), before)
+            hub.rename(stage)
+            new.parent.mkdir(parents=True)
+            stage.rename(new)
+            runtime.ensure_runtime(start=False)
+            self.assertEqual((new / 'register.json').read_bytes(), before)
+
+    def test_fresh_runtime_is_private_and_repeatable(self):
+        with patch.object(Path, 'home', return_value=self.workspace):
+            runtime.ensure_runtime(start=False)
+            runtime.ensure_runtime(start=False)
+            self.assertTrue((runtime.runtime_root() / '.managed').is_file())
+            self.assertFalse((self.workspace / 'AGENTS.md').exists())
+
     def test_project_and_runtime_may_not_nest(self):
         runtime.prepare_root(self.root)
         nested = self.root / 'sample'

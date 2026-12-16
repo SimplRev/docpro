@@ -27,7 +27,35 @@ TYPES = ['software', 'operations', 'research', 'general']
 
 
 def runtime_root():
-    return Path.home() / '.docpro'
+    return Path.home() / '.docpro/.docpro/runtime'
+
+
+def check_layout(root):
+    hub = Path.home() / '.docpro'
+    if root == hub or root == hub / '.docpro':
+        raise ValueError('文档根和知识目录不能用作运行目录')
+    if root != hub / '.docpro/runtime':
+        if root.is_relative_to(hub) or hub.is_relative_to(root):
+            raise ValueError('隔离运行目录必须位于全局文档之外')
+        return
+    if root.resolve() != root:
+        raise ValueError('运行目录不能经过符号链接')
+    if hub.exists():
+        names = {p.name for p in hub.iterdir()}
+        if names.intersection({'.managed', 'projects.json', 'register.json', 'runtime.json', '.setup.lock'}):
+            raise ValueError('发现旧运行数据，请先停服并离线迁移；不合并或覆盖')
+        if (hub / 'docpro.config.json').is_file():
+            config = read_json(safe_child(hub, 'docpro.config.json'))
+            if not config['project']['id']:
+                raise ValueError('全局文档工程缺少标识')
+        elif names - {'.docpro', '.DS_Store'}:
+            raise ValueError('未知全局目录，未写入')
+        elif (hub / '.docpro').exists() and any(p.name != 'runtime' for p in (hub / '.docpro').iterdir()):
+            raise ValueError('未知知识目录，未写入')
+    if root.exists() and any(root.iterdir()) and not (root / '.managed').exists() and not (root / '.setup.lock').exists():
+        raise ValueError('未知运行目录，未写入')
+    for folder in (hub, hub / '.docpro'):
+        folder.mkdir(mode=0o700, exist_ok=True)
 
 
 def prepare_root(root):
@@ -36,7 +64,12 @@ def prepare_root(root):
         raise ValueError('统一运行目录不得包含符号链接')
     if root.exists() and not root.is_dir():
         raise ValueError('统一运行路径不是目录')
+    check_layout(root)
     marker = root / '.managed'
+    if (root / 'docpro.config.json').exists() or (root / '.git').exists():
+        raise ValueError('不能将工程目录用作运行目录')
+    if marker.is_symlink():
+        raise ValueError('运行标记不能是符号链接')
     existing = {p.name for p in root.iterdir()} if root.exists() else set()
     if existing and '.setup.lock' not in existing:
         if is_link(marker) or not marker.is_file() or marker.read_text(encoding='ascii') != MARKER:
@@ -109,15 +142,27 @@ def plain_project(target, previous, alias=None):
 
 def ensure_runtime(root=None, target=None, kind=None, start=True, documents=False, alias=None, ignore=None):
     official = root is None
-    root = prepare_root(root or runtime_root())
+    destination = (Path(root) if root else runtime_root()).expanduser().absolute()
+    if target is not None:
+        source = Path(target).expanduser().resolve(strict=True)
+        global_project = source == Path.home() / '.docpro' and destination == runtime_root() and not documents
+        if (source.is_relative_to(Path.home() / '.docpro/.docpro') or source.is_relative_to(destination)
+                or (destination.is_relative_to(source) and not global_project)):
+            raise ValueError('运行目录与文档工程必须相互独立')
+    root = prepare_root(destination)
     with build_lock(root):
+        if (root / 'projects.json').exists() != (root / 'register.json').exists():
+            raise ValueError('登记和项目清单不完整，保留现场')
         old = manifest(root) if (root / 'projects.json').exists() else {'projects': []}
         projects = old['projects']
+        hub = Path.home() / '.docpro'
+        if root == hub / '.docpro/runtime' and (hub / 'docpro.config.json').is_file():
+            project_info(hub, None, projects)
+        if any(Path(p['source']).resolve().is_relative_to(hub / '.docpro') for p in projects):
+            raise ValueError('登记包含全局暗线或运行目录，保留现场')
         registry = Registry(root / 'register.json')
         if target is not None:
             target = Path(target).expanduser().resolve(strict=True)
-            if target.is_relative_to(root) or root.is_relative_to(target):
-                raise ValueError('运行目录与文档工程必须相互独立')
             previous = next((p for p in projects if p['source'] == str(target)), None)
             documents = documents or (previous or {}).get('mode') == 'documents'
             if documents:
@@ -170,10 +215,12 @@ def main():
     parser.add_argument('--alias', help='纯文档目录显示别名；省略时保留已登记名称或使用目录名')
     parser.add_argument('--ignore', nargs='*', help='纯文档排除的相对路径；省略保留注册值，只写 --ignore 则清空')
     parser.add_argument('--open', action='store_true', help='启动成功后打开浏览器')
-    parser.add_argument('--root', type=Path, help='隔离测试目录；日常使用保持默认 ~/.docpro')
+    parser.add_argument('--root', type=Path, help='隔离测试目录；日常使用保持默认 ~/.docpro/.docpro/runtime')
     args = parser.parse_args()
     root = (args.root or runtime_root()).expanduser().absolute()
     try:
+        if args.root and root.resolve().is_relative_to(Path.home() / '.docpro'):
+            raise ValueError('隔离目录必须在全局文档之外，正式运行请省略 --root')
         if args.action in {'stop', 'status', 'disable-autostart'}:
             if args.target or args.open or args.type or args.alias is not None or args.ignore is not None:
                 raise ValueError('stop/status/disable-autostart 不接受项目、类型或打开选项')

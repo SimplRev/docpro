@@ -118,7 +118,7 @@ def start_autostart(root):
         if status and status.get('backendVersion') == version and status.get('preferredPort') == DEFAULT_PORT:
             return status
         time.sleep(.1)
-    raise RuntimeError('docpro 登录项已安装，但服务未就绪；请检查 ~/.docpro/logs/server.log')
+    raise RuntimeError('docpro 登录项已安装，但服务未就绪；请检查 ~/.docpro/.docpro/runtime/logs/server.log')
 
 
 RUN_KEY = r'Software\Microsoft\Windows\CurrentVersion\Run'

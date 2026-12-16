@@ -87,6 +87,11 @@ def initialization_paths(target: Path | None = None, owner_root: Path | None = N
     if target is None and owner_root is None:
         current = Path.cwd()
         target = next((p for p in (current, *current.parents) if (p / 'AGENTS.md').is_file()), current)
+    hub = Path.home() / '.docpro'
+    if (target or owner_root).absolute() == hub:
+        return hub, hub
+    if (target or owner_root).resolve().is_relative_to(hub):
+        raise ValueError('不能在全局文档内嵌套工程')
     if owner_root is not None:
         owner = owner_root.absolute()
         document = target.absolute() if target is not None else owner / 'docpro'
@@ -111,6 +116,8 @@ def install_guidance(target: Path, owner_root: Path | None = None):
     if not (target / 'docpro.config.json').is_file() and (target / 'docpro/docpro.config.json').is_file():
         owner_root = owner_root if owner_root is not None else target
         target = target / 'docpro'
+    if target == Path.home() / '.docpro':
+        owner_root = None
     if owner_root is None and target.name == 'docpro':
         owner_root = target.parent
     config = read_json(target / 'docpro.config.json')
@@ -183,7 +190,7 @@ def initialize(target: Path, overlay: Path, title: str | None, owner_root: Path 
                 filename.write_text(text.replace('{{PROJECT_TITLE}}', selected_title), encoding='utf-8')
     write_json(target / 'docpro.config.json', config)
     (target / 'sources').mkdir(exist_ok=True)
-    (target / '.gitignore').write_text('.DS_Store\n.docpro/work/\n', encoding='utf-8')
+    (target / '.gitignore').write_text('.DS_Store\n.docpro/work/\n.docpro/runtime/\n', encoding='utf-8')
     result = install_guidance(target, owner_root)
     return {'target': str(target), 'project_id': config['project']['id'], **result}
 

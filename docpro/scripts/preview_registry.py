@@ -264,7 +264,7 @@ class Registry:
                     node.update({'available': project is not None, 'projectId': project['id'] if project else None,
                                  'readingId': project.get('readingId', 'docpro-preview-' + project['id']) if project else None,
                                  'url': '/open/' + project['id'] if project else None})
-                    if project:
+                    if project and not (project.get('live') and node['focus']):
                         node['focus'] = _focus(node['focus'], project)
             nodes.sort(key=lambda node: node['id'])
 
