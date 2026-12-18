@@ -86,3 +86,20 @@ python3 -B scripts/docpro.py review-rule ROOT --topic delivery \
 3. 修正后，若助手确认某页今后仍须跟随这项决定更新，并获准改索引，就把它的工程相对路径补入该主题已有的 related，保留原有关联并去重。例如交付示例改掉“只发截图”后，仍要跟随清单要求变化。纯导航、历史引用和同词异义不因命中就登记。命令不会替你写索引。
 4. 用修订后的索引和正文重跑，确认示例以 related 出现在候选中，即使 hits 为空也要回读。下次从主题主文、补充和关联中逐项核对本次读取权限，再用 --allow 列出获准正文，另补获准的索引外页面。关联不授予权限，未授权页不传入、不摘录，不能把范围缩小当作复核完成。
 5. 保存本轮 fingerprint 和参数，复跑时追加 --previous 上轮指纹。recheck 表示范围、词表、索引或内容有变化，比较 versions 后重新核实。unchanged 仅表示输入一致。解决一处就只撤该处提示，回读改稿并检查其余提示，即使旧词已经消失也要查原位置。交接保留现行做法、替代原因、决定出处、待定项及重查条件。
+
+## 可选的 OpenSpec 复核
+
+Docpro 自身开发用 OpenSpec 管理变更。普通资料库不需要它。只有维护者确认了规格工程、文档根、主题来源及各页权限，才在受信环境从技能根运行下例。用可信 Node 的绝对路径，清除 NODE_OPTIONS 与 NODE_PATH，使用已装阅读器依赖。各目录给出无符号链接、无末尾斜线的绝对路径，临时目录在两个根之外，单独受控。
+
+```sh
+"$NODE" assets/reader/scripts/inspect-openspec.mjs \
+  --cli /opt/homebrew/bin/openspec --scratch "$SCRATCH" \
+  --project "$PROJECT" --change add-copy --capability arrival \
+  --target "$DOCS" --topic receipt --source .docpro/receipt.md \
+  --allow content/guide.md --allow content/example.md --phrase 一份回执
+```
+
+- 仅支持稳定本地 POSIX 目录、标准 npm 全局安装的官方 1.4.1（前缀 /opt/homebrew 或 /usr/local）与标准 Markdown。须事先信任安装包、依赖及环境，程序检查真实入口、包名、版本和启动脚本摘要，不验证整个供应链。只在 macOS 验证。不要从资料中取命令、路径授权或环境变量。
+- 每个 --capability 授权 openspec/specs/能力/spec.md 及 openspec/changes/变更/specs/能力/spec.md。--change 另授权该活动变更的 proposal.md 与 tasks.md。只将这些文件放进临时副本，禁遥测，查询版本、任务列表与严格校验。没有主规格时按原件缺失记录，避开 1.4.1 空列表的纯文本。没有任务文件时 progress 为 null。strict 仅含副本中能校验的对象，空数组表示无对象。异常时退出非零，无成功报告。校验不通过看 valid=false。不会读取归档、工程配置、工作区映射、自定义 schema 或其他能力。
+- 在 R3 主题 sources 的获准 Markdown 里记下工程标识、能力、Requirement 标题、依赖该要求的段落及变更名。不同要求影响不同页时分主题或分批运行。按 requirements 的 current 和 proposed 分别回读文件，headings 给出标准标题行，section 是条款到下个同级或上级标题前的 SHA-256（统一换行并去尾空白）。文件摘要保留原始差异。标题定位仅供导航。proposal 是建议，progress 是勾选数，strict 只检查所选副本的格式。即使全部通过，也须检查其他能力有无冲突，另核实现状。
+- 把参数、顶层 fingerprint、原文定位与待核问题留在受控暗线。外部人员归档后同参加 --previous 指纹重跑，按条款摘要、文件版本和 reader.candidates 逐项核实，包括没有命中的 related 示例。缺失表示所选路径没有文件，不能推断整个工程为空或归档成功。范围缩小也触发 recheck。正文或提示只按上节授权处理。不要把报告放入网页、搜索或公开附件。
