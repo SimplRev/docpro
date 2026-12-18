@@ -44,7 +44,15 @@ def existing_modules(reader):
     raise ValueError('缺少匹配的阅读器依赖，请准备 assets/reader/node_modules 或对应版本的本机阅读器缓存。')
 
 
-def export_site(reader, project, destination):
+def export_site(reader, project, destination, allowlist=None):
+    # Only for a stable, isolated source. Never treat a project file as a grant.
+    if allowlist is not None:
+        from steward import check_delivery, external_json
+        if (project.absolute() != project.resolve(strict=True)
+                or allowlist.resolve(strict=True).is_relative_to(project.resolve())):
+            raise ValueError('请使用独占的工程副本与独立批准清单。')
+        approved = external_json(project.resolve(), allowlist)
+        check_delivery(project.resolve(), approved)
     project = project.resolve(strict=True)
     for name in ('docpro.config.json', '.docpro/index.json'):
         path = project / name
@@ -75,6 +83,10 @@ def export_site(reader, project, destination):
         if run.returncode:
             raise ValueError('导出失败，请核对工程、Node.js 版本和阅读器依赖。\n' + run.stderr.strip())
         summary = json.loads((work / 'summary.json').read_text('utf-8'))
+        if allowlist is not None:
+            if external_json(project.resolve(), allowlist) != approved:
+                raise ValueError('交付范围已变化，请重新核对。')
+            check_delivery(project, approved)
         publish_new(work / 'dist', destination)
     print(f"已验收 {summary['pages']} 篇文档、{summary['assets']} 个资源、{summary['publicFiles']} 个文件。"
           f"请交付整个目录 {destination}，入口为 index.html。")

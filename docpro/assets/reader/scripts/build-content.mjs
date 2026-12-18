@@ -79,6 +79,10 @@ export async function buildContent({projectRoot=root,outputDir=path.join(project
   assets[id]={mime:mime(filename),url,bytes};expectedAssets.add(name.split('/')[0]);
   await fs.mkdir(path.dirname(path.join(assetDirectory,name)),{recursive:true});
   await fs.copyFile(filename,path.join(assetDirectory,name));
+  if(namedDownloads&&checked.portable?.includes(id)){
+   if(bytes>65536)throw Error('随书保存仅支持不超过 64 KiB 的 TXT，请改用普通预览链接');
+   assets[id].saveData=(await fs.readFile(path.join(assetDirectory,name))).toString('base64');
+  }
   if(id.startsWith('brand/')){
    const destination=path.join(outputDir,id);
    if(destination!==filename){await fs.mkdir(path.dirname(destination),{recursive:true});await fs.copyFile(filename,destination)}

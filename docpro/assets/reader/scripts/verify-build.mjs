@@ -60,6 +60,7 @@ export async function verifyPayload(payload,directory=path.join(root,'public'),p
     check(asset?.mime===mime(filename),'封装资源类型与原文件不一致');
     if(asset.url!==undefined){
       check(binaryAssetPath.test(asset.url)&&asset.src===undefined&&asset.data===undefined,'附件路径无效');
+      if(asset.saveData!==undefined)check(/\.txt$/i.test(id)&&asset.bytes<=65536&&asset.saveData===(await fs.readFile(filename)).toString('base64'),'随书文本与原件不一致');
       const original=await fileDigest(filename),packed=await fileDigest(path.join(directory,asset.url));
       check(asset.url==='assets/'+assetFilename(original.hash,filename,asset.url.split('/').length===3)&&packed.hash===original.hash&&packed.bytes===original.bytes&&asset.bytes===original.bytes,'封装资源与原文件不一致');
     }else check((await readAsset(asset,directory)).equals(await fs.readFile(filename)), '封装资源与原文件不一致');

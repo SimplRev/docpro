@@ -12,7 +12,7 @@ import {bindBackToTop} from './back-to-top';
 import {bindPaneResizers,isSidebarDrawer} from './pane-resize';
 import {bindScrollIndicator} from './scroll-indicator';
 import {applyTreeBulkAction,treeBulkAction} from './navigation';
-import {createAssetLoader} from './assets';
+import {createAssetLoader,portableName} from './assets';
 import type {ResourceResult} from './deferred-resource';
 import {createPageStore} from './page-content';
 import {createPrefetcher,directPageIds} from './prefetch';
@@ -78,7 +78,12 @@ function resource(href:string,page=current):ResourceResult{
  const doc=payload.pages.find(p=>p.id===target.id||p.id===target.id.replace(/\/$/,'')+'/index.md');
  if(doc)return routeURL(doc.id,target.anchor);
  const asset=payload.assets[target.id];
- if(asset){const load=assetURL;return ()=>load(target.id).then(url=>{if(!url)return undefined;const resolved=new URL(url);resolved.hash=target.anchor;return resolved.href})}
+ if(asset){const load=assetURL;
+  if(target.anchor==='docpro-save'&&/\.txt$/i.test(target.id)&&!payload.live){
+   if(asset.saveData===undefined)return undefined;
+   return ()=>load(target.id,true);
+  }
+  return ()=>load(target.id).then(url=>{if(!url)return undefined;const resolved=new URL(url);resolved.hash=target.anchor;return resolved.href})}
  // 未收入内容包的本地链接没有可访问的目标，避免落回维护机器路径。
  return undefined;
 }
@@ -86,6 +91,8 @@ function resolveResource(value:ResourceResult):Promise<string|undefined>{return 
 function downloadName(href:string,page:Page):string|undefined{
  const target=resourceIdentity(href,page);if(!target||!payload)return undefined;
  const asset=payload.assets[target.id];
+ if(asset?.saveData!==undefined&&target.anchor==='docpro-save')return portableName(payload.config.project.title,target.id);
+ if(asset?.saveData!==undefined)return undefined;
  return asset&&!/^(?:image\/|video\/|audio\/|application\/pdf(?:;|$))/i.test(asset.mime)?target.id.split('/').pop():undefined;
 }
 function prefetchPages(nodes:readonly NavNode[]){

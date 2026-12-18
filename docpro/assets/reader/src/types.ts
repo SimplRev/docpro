@@ -20,7 +20,7 @@ export interface Presentation {order?:number;nav:PrefixRule;displayTitle?:string
 export interface TextChunk {src:string;bytes:number}
 export interface SearchText {id:string;text:string;title?:string;assetId?:string;page?:number}
 export interface Page {id:string;title:string;markdown?:string;body?:TextChunk;section:string;updated?:string;sourceOnly?:boolean;generated?:boolean;presentation?:Presentation}
-export interface Asset {mime:string;url?:string;bytes?:number;data?:string;src?:string}
+export interface Asset {saveData?:string;mime:string;url?:string;bytes?:number;data?:string;src?:string}
 export interface Payload {config:DocConfig;icons?:Record<string,string>;pages:Page[];assets:Record<string,Asset>;builtAt:string;aliases?:Record<string,string>;search?:TextChunk;live?:boolean}
 export interface DocproRuntime {projectId:string;apiBase:string;token:string}
 export interface GlobalNavNode {id:string;name:string;desc:string;child:GlobalNavNode[];path?:string;focus?:string;projectId?:string;readingId?:string;url?:string;available?:boolean}

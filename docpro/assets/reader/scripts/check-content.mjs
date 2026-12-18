@@ -20,7 +20,7 @@ export function anchors(source){
  }return ids;
 }
 export async function checkContent(directory=root){
- const errors=[],warnings=[],{files,config,aliases}=await inventory(directory),docs=await pages(directory),byId=new Map(docs.map(d=>[d.id,d]));
+ const portable=new Set(),errors=[],warnings=[],{files,config,aliases}=await inventory(directory),docs=await pages(directory),byId=new Map(docs.map(d=>[d.id,d]));
  for(const filename of await walk(path.join(directory,'content')))if(filename.endsWith('.md')&&!files.has(path.relative(directory,filename).split(path.sep).join('/')))errors.push('正文未安排导航：'+path.relative(directory,filename));
  for(const doc of docs){
   const inspected=inspectMarkdown(doc.markdown);
@@ -33,6 +33,7 @@ export async function checkContent(directory=root){
   for(const href of inspected.links){
    if(/^(https?:|mailto:|data:|blob:)/i.test(href))continue;
    const target=resolveLink(href,doc.id,aliases),other=target&&byId.get(target.id);
+   if(target?.anchor==='docpro-save'&&/\.txt$/i.test(target.id))portable.add(target.id);
    const problem=!target||!files.has(target.id)?'未发布本地链接 '+href:target.anchor&&other&&!anchors(other.markdown).has(target.anchor)?'章节锚点不存在 '+href:null;
    if(problem)(doc.sourceOnly?warnings:errors).push(doc.id+': '+problem);
   }
@@ -51,7 +52,7 @@ export async function checkContent(directory=root){
    }
   }
  }catch(e){errors.push('暗线索引：'+e.message)}
- return {errors:[...new Set(errors)],warnings:[...new Set(warnings)],counts:{documents:docs.filter(d=>!d.sourceOnly).length,sources:docs.filter(d=>d.sourceOnly).length},rootDirectories:config.sections.length};
+ return {portable:[...portable],errors:[...new Set(errors)],warnings:[...new Set(warnings)],counts:{documents:docs.filter(d=>!d.sourceOnly).length,sources:docs.filter(d=>d.sourceOnly).length},rootDirectories:config.sections.length};
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(path.resolve(process.argv[1])).href){
  try{const r=await checkContent();console.log(`内容检查：${r.rootDirectories} 类，${r.counts.documents} 篇正文，${r.counts.sources} 篇来源。`);r.errors.forEach(e=>console.error(e));if(r.warnings.length)console.log(`来源快照有 ${r.warnings.length} 项未收录引用；详见 npm run check:sources。`);if(process.argv.includes('--sources'))r.warnings.forEach(w=>console.log(w));process.exitCode=r.errors.length?1:0}catch(e){console.error(e.message);process.exitCode=1}

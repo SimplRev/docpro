@@ -69,3 +69,14 @@ test('离线附件原名保留在摘要下，拒绝路径穿越、伪装网址�
    assert.ok(!binaryAssetPath.test('assets/'+hash+'/'+name));
  }
 });
+
+test('随书 TXT 可单独保存，缺失不回落到外部地址',async()=>{
+ const {portableName}=await import('../src/assets.ts');
+ const body=Buffer.from('内容\r\n'),asset={url:'assets/'+'b'.repeat(64)+'/通知.txt',saveData:body.toString('base64'),bytes:body.length};
+ const load=createAssetLoader({assets:{'通知.txt':asset,'旧.txt':{url:asset.url}}});
+ const url=await load('通知.txt',true);
+ try{assert.deepEqual(Buffer.from(await(await fetch(url)).arrayBuffer()),body)}finally{URL.revokeObjectURL(url)}
+ await assert.rejects(load('旧.txt',true));
+ assert.equal(portableName('甲','资料/通知.txt'),'甲-通知.txt');
+ assert.notEqual(portableName('甲','通知.txt'),portableName('乙','通知.txt'));
+});

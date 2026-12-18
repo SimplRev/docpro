@@ -141,7 +141,7 @@ def install_guidance(target: Path, owner_root: Path | None = None):
             root = relative.as_posix()
             text = f'''## 项目文档入口
 
-项目规格和当前共识维护于[{config['project']['title']}](<{root}/{config['home']}>)，维护方法见[文档工程规则](<{root}/AGENTS.md>)，Agent 依据与关联见[暗线入口](<{root}/.docpro/入口.md>)。
+独立 OpenSpec 管理受管项目的正式约定和变更，项目确认记录说明各环境实际生效情况，Docpro 负责项目文档。助手按授权核对主规格、在办变更和现场版本。项目说明和当前共识维护于[{config['project']['title']}](<{root}/{config['home']}>)，维护方法见[文档工程规则](<{root}/AGENTS.md>)，Agent 依据与关联见[暗线入口](<{root}/.docpro/入口.md>)。
 
 文档、资源和内容维护脚本集中在 `{root}/`，与项目主体工作隔离；文档内部相对路径以此目录为基准。先按[主题索引](<{root}/.docpro/index.json>)定位明暗两线；保存后手动刷新统一本地阅读器即可读取原文。首次登记或升级阅读器时，从本项目根运行 `{SKILL.name}` 技能的 `scripts/runtime.py start "{root}"`。
 
@@ -233,11 +233,12 @@ def main():
                             description='生成包含阅读器、正文、搜索和公开资源的快照。无需登记或启动服务，使用现有 Node.js 和阅读器依赖。')
     export.add_argument('project', type=Path, help='含 docpro.config.json 的文档根')
     export.add_argument('destination', type=Path, help='工程外的新目录，父目录须存在。交付整个目录，从 index.html 进入')
+    export.add_argument('--allowlist', type=Path, help='独占副本外的获准文件 SHA-256 对照表，构建前后核对')
     args = parser.parse_args()
     if args.command == 'export':
         from offline import export_site
         try:
-            export_site(READER, args.project, args.destination)
+            export_site(READER, args.project, args.destination, args.allowlist)
             return 0
         except (OSError, ValueError, RuntimeError) as error:
             parser.error(str(error))
