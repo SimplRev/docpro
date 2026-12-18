@@ -1,0 +1,13 @@
+export function bookmarkRoute(hash:string,home:string,docs:ReadonlyMap<string,unknown>,aliases?:Record<string,string>){
+ let id='',anchor='';
+ if(hash.startsWith('#doc=')){
+  const params=new URLSearchParams(hash.slice(1));
+  id=params.get('doc')||home;
+  anchor=params.get('anchor')||'';
+ }else{
+  const parts=hash.slice(2).split('/');
+  try{id=decodeURIComponent(parts[0]||'');anchor=decodeURIComponent(parts.slice(1).join('/'))}catch{}
+ }
+ if(id&&!docs.has(id)&&aliases&&Object.hasOwn(aliases,id))id=aliases[id];
+ return {id:docs.has(id)?id:home,anchor};
+}

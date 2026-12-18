@@ -61,7 +61,7 @@ export function validateResult({value, status}, expected) {
     const item = value.items.find(i => i && i.type + '/' + i.id === key);
     check(typeof item?.valid === 'boolean' && Array.isArray(item.issues) &&
       item.issues.every(issue => ['ERROR','WARNING','INFO'].includes(issue?.level)) &&
-      item.valid === !item.issues.some(issue => issue.level === 'ERROR'));
+      item.valid === !item.issues.some(issue => issue.level === 'ERROR' || issue.level === 'WARNING'));
     return {id:item.id, type:item.type, valid:item.valid, issues:item.issues.length};
   });
   const failed = items.filter(i => !i.valid).length;

@@ -1,3 +1,4 @@
+import {bookmarkRoute} from './bookmark';
 import './style.css';
 import type {Page,Payload} from './types';
 import {renderMarkdown,escape} from './render';
@@ -48,12 +49,7 @@ let explicitHeading:HTMLElement|undefined,headingFeedback:Animation|undefined;
 let scrollTimer:number|undefined,routeFrame:number|undefined;
 const mobile=()=>isSidebarDrawer(innerWidth);
 const compactOutline=()=>matchMedia('(max-width: 1000px)').matches;
-function readRoute(){
- if(location.hash.startsWith('#doc=')){const params=new URLSearchParams(location.hash.slice(1));const id=params.get('doc')||home;return {id:docs.has(id)?id:home,anchor:params.get('anchor')||''}}
- const parts=location.hash.slice(2).split('/');let id='',anchor='';
- try{id=decodeURIComponent(parts[0]||'');anchor=decodeURIComponent(parts.slice(1).join('/'))}catch{}
- return {id:docs.has(id)?id:home,anchor};
-}
+function readRoute(){return bookmarkRoute(location.hash,home,docs,payload?.aliases)}
 function persist(){
  if(!payload)return;
  try{localStorage.setItem(storageKey,JSON.stringify({lastDoc:activeDoc,positions,sidebarCollapsed:document.body.classList.contains('sidebar-collapsed'),outlineCollapsed}))}catch{}

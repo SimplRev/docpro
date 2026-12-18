@@ -49,3 +49,14 @@ test('reject option injection, missing CLI, project binaries and unsafe scratch 
     assert.throws(()=>inspectSpecs({...opts,scratch:project}),/unsafe-scratch/);
     assert.throws(()=>inspectSpecs({...opts,project:path.join(project,'openspec')}),/ENOENT/);
   });
+
+test('strict warnings fail validation but retain the report',()=>{
+  const item={type:'spec',id:'guide',valid:false,issues:[{level:'WARNING'}]};
+  const totals={items:1,passed:0,failed:1};
+  const value={version:'1.0',items:[item],summary:{totals}};
+  assert.deepEqual(validateResult({value,status:1},['spec/guide']),
+    [{type:'spec',id:'guide',valid:false,issues:1}]);
+  item.valid=true;
+  Object.assign(totals,{passed:1,failed:0});
+  assert.throws(()=>validateResult({value,status:0},['spec/guide']),/unexpected-output/);
+});
