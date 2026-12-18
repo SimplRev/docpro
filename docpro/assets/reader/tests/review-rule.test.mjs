@@ -90,3 +90,14 @@ test('a confirmed dependency survives phrase removal only within the authorized 
     [index, ...[source,primary].sort()].map(id=>path.normalize(id)));
   assert.doesNotMatch(JSON.stringify(limited),/sample\.md|check\.md|交清单/);
 });
+
+test('未命中清单只包含授权范围内没有角色和命中的正文',t=>{
+  const {options,put}=setup(t);
+  put(example,'改用另一套说法');
+  options.allow.push(example);
+  const result=review(options);
+  assert.deepEqual(result.unmatched,[example]);
+  assert.doesNotMatch(JSON.stringify(result),/另一套|ignored/);
+  put(example,'旧表');
+  assert.deepEqual(review(options).unmatched,[]);
+});

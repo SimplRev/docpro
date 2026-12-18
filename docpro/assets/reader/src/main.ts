@@ -1,4 +1,4 @@
-import {bookmarkRoute} from './bookmark';
+import {bookmarkRoute,initialOffset} from './bookmark';
 import './style.css';
 import type {Page,Payload} from './types';
 import {renderMarkdown,escape} from './render';
@@ -373,7 +373,7 @@ async function start(value:Payload){
  const {refreshTree,...state}=history.state||{};
  const preserveTree=state.doc===initial.id&&Array.isArray(refreshTree);
  if(preserveTree)for(const id of refreshTree)if(typeof id==='string'&&navNodes.has(id))expanded.add(id);
- history.replaceState(state,'',routeURL(initial.id,initial.anchor));const initialScroll=state.doc===initial.id?state.scroll:undefined;
+ history.replaceState(state,'',routeURL(initial.id,initial.anchor));const initialScroll=initialOffset(initial.id,initial.anchor,state);
  await mount(initial.id,initialScroll==null?initial.anchor:'',initialScroll,preserveTree);loading.hidden=true;app.inert=false;app.removeAttribute('aria-busy');
 }
 document.addEventListener('click',event=>{

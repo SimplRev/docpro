@@ -11,3 +11,7 @@ export function bookmarkRoute(hash:string,home:string,docs:ReadonlyMap<string,un
  if(id&&!docs.has(id)&&aliases&&Object.hasOwn(aliases,id))id=aliases[id];
  return {id:docs.has(id)?id:home,anchor};
 }
+
+export function initialOffset(id:string,anchor:string,state:{doc?:string;scroll?:number}){
+ return !anchor&&state.doc===id?state.scroll:undefined;
+}

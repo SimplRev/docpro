@@ -65,7 +65,7 @@ export function review({target, topic, source, allow, phrase, previous}) {
   const scope = {topic, primary, evidence, files, phrases, versions};
   const fingerprint = sha(JSON.stringify(scope));
   const targets = new Set([primary,...evidence]);
-  const candidates = [];
+  const candidates = [], unmatched = [];
   for (const file of files) {
     const roles = [];
     if (file === primary) roles.push('primary');
@@ -73,10 +73,11 @@ export function review({target, topic, source, allow, phrase, previous}) {
     if (refers(supplements,file)) roles.push('supplement');
     const hits = locate(file, inputs.get(file), phrases, targets);
     if (roles.length || hits.length) candidates.push({file,roles,hits});
+    else unmatched.push(file);
   }
   return {...scope, fingerprint, comparison: !previous ? 'initial' :
-    previous === fingerprint ? 'unchanged' : 'recheck', candidates,
-    notice:'仅列候选。主题关系指整页，行号从 1 开始。未命中或输入未变均不代表通过。'};
+    previous === fingerprint ? 'unchanged' : 'recheck', candidates, unmatched,
+    notice:'unmatched 仅列本次授权中未入选的正文。主题关系指整页，行号从 1 开始。未命中或输入未变均不代表通过。'};
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {

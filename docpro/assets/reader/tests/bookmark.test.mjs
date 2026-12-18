@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {bookmarkRoute} from '../src/bookmark.ts';
+import {bookmarkRoute,initialOffset} from '../src/bookmark.ts';
 
 test('旧书签只跟随一次已发布的正文映射，保留章节',()=>{
  const route=hash=>bookmarkRoute(hash,'home',new Map([['new',1],['live',1]]),
@@ -10,4 +10,11 @@ test('旧书签只跟随一次已发布的正文映射，保留章节',()=>{
  for(const id of ['chain','split','image','toString','','%zz'])
   assert.equal(route('#/'+id).id,'home');
  assert.equal(route('#/live').id,'live');
+});
+
+test('刷新时明确章节优先，只有同页无章节才恢复像素位置',()=>{
+ const saved={doc:'a',scroll:742};
+ assert.equal(initialOffset('a','目标',saved),undefined);
+ assert.equal(initialOffset('a','',saved),742);
+ assert.equal(initialOffset('b','',saved),undefined);
 });
