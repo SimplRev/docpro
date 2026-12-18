@@ -15,3 +15,8 @@ export function bookmarkRoute(hash:string,home:string,docs:ReadonlyMap<string,un
 export function initialOffset(id:string,anchor:string,state:{doc?:string;scroll?:number}){
  return !anchor&&state.doc===id?state.scroll:undefined;
 }
+
+// History traversal respects a later manual scroll, unlike a fresh bookmark load.
+export function historyOffset(id:string,anchor:string,state?:{doc?:string;scroll?:number;selectedAnchor?:string}){
+ return state?.doc===id&&(!anchor||state.selectedAnchor!==anchor)?state.scroll:undefined;
+}

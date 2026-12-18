@@ -22,6 +22,8 @@ metadata:
 
 macOS、Linux 和 Windows 均可原生运行。示例使用 `python3`，Windows 可换用 `py -3` 或 `python`。首次构建需要 Python 3.10+、Node.js 22.18+ 和 npm。登录启动、停止、外部应用和隔离验证见[本机统一运行环境](references/engineering.md#本机统一运行环境)。
 
+**交付离线手册**　从技能目录运行 `python3 scripts/docpro.py export "文档根" "新的交付目录"`。文档根含 `docpro.config.json`。把验收通过的整个目录交给读者，从 `index.html` 进入。无需登记和启动服务。见[离线交付与复验](references/engineering.md#离线交付与复验)。
+
 **先选模式**：已有 Markdown 笔记、教程或纯文档目录，只需阅读展示时，使用下述纯文档注册；需要围绕软件、运维、科研等主体工作维护规格与明暗双线时，使用原工程模式。不要为纯文档套工程模板、重写正文或安装项目指南。
 
 **纯文档只读注册**：运行 `python3 scripts/runtime.py register DIRECTORY [--alias 显示名]`，直接将目录视为文档根，无需 `content/`、配置或大模型参与。程序扫描目录并生成一个首页，文件夹只在侧栏展开或收起；原目录零写入，不新增 `docpro/`、`.docpro/` 或 `AGENTS.md`。登记仅存于 `~/.docpro/.docpro/runtime/`，正文与附件直接读取原件，不生成项目内容包。默认项目/文件夹/文档图标和封面；首页为项目名大标题与根目录文件夹、文件的无序链接列表。首次无别名用目录名，重复注册保留名称和阅读位置；显式别名更新名称。原文保存后手动刷新网页即可更新，不做文件监听、轮询或自动刷新，也无需重复注册。保持原文标题、编号、图表方向，不套工程写作检查；渲染兼容持续向 Typora 看齐，未验收的语法不宣称完全兼容。范围与接口见[纯文档模式](references/engineering.md#纯文档模式)。
@@ -76,4 +78,4 @@ python3 scripts/docpro.py assemble-example PROJECT --example meiruier
 
 明暗两线默认随 Git 保存；工作区和缓存单独排除。网页只发布显式选定的正文及资料，暗线不进入浏览器。首次交付运行 `runtime.py start TARGET`，核对目标页面、登记和地址；日常内容维护保存后手动刷新，核对网页与原文一致。界面变化需通过公共阅读器测试，再核验浏览器、窄屏、搜索、图表和来源跳转。确认来源可定位、当前结论一致、没有无依据的批准或完成声明；汇报具体结果与未完成项。
 
-维护已接入 OpenSpec 的资料时，可按[可选的 OpenSpec 复核](references/method.md#可选的-openspec-复核)分开核对主规格、变更与主题关联页。普通资料库无需安装。
+OpenSpec 是独立第三方核心组件。按[OpenSpec 复核](references/method.md#openspec-复核)核对主规格、变更与关联页。组件不可用时可离线阅读和检查快照，正式变更保持未核验。

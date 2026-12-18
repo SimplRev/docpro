@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Initialize docpro content projects for the shared local reader."""
+"""新建、维护文档工程，或导出完整离线阅读目录。"""
 from __future__ import annotations
 
 import argparse
@@ -8,6 +8,9 @@ from pathlib import Path
 import shutil
 import sys
 import uuid
+
+if __name__ == '__main__':
+    sys.dont_write_bytecode = True
 
 from native_platform import cli_encoding, is_link
 
@@ -226,7 +229,18 @@ def main():
     review.add_argument('--allow', required=True, action='append', help='获准的正文文件，可重复')
     review.add_argument('--phrase', required=True, action='append', help='旧称或短语，可重复')
     review.add_argument('--previous', help='上次判断所据的 SHA-256 指纹')
+    export = sub.add_parser('export', help='离线导出并校验完整阅读器目录',
+                            description='生成包含阅读器、正文、搜索和公开资源的快照。无需登记或启动服务，使用现有 Node.js 和阅读器依赖。')
+    export.add_argument('project', type=Path, help='含 docpro.config.json 的文档根')
+    export.add_argument('destination', type=Path, help='工程外的新目录，父目录须存在。交付整个目录，从 index.html 进入')
     args = parser.parse_args()
+    if args.command == 'export':
+        from offline import export_site
+        try:
+            export_site(READER, args.project, args.destination)
+            return 0
+        except (OSError, ValueError, RuntimeError) as error:
+            parser.error(str(error))
     if args.command in ('repair-links', 'review-rule'):
         import subprocess
         options = vars(args).copy()

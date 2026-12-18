@@ -1,4 +1,4 @@
-import {bookmarkRoute,initialOffset} from './bookmark';
+import {bookmarkRoute,initialOffset,historyOffset} from './bookmark';
 import './style.css';
 import type {Page,Payload} from './types';
 import {renderMarkdown,escape} from './render';
@@ -56,7 +56,7 @@ function persist(){
 }
 function savePosition(){
  if(!activeDoc||restoring||!payload)return;
- positions[activeDoc]=scroller.scrollTop;history.replaceState({doc:activeDoc,scroll:scroller.scrollTop},'',location.href);persist();
+ positions[activeDoc]=scroller.scrollTop;history.replaceState({doc:activeDoc,scroll:scroller.scrollTop,selectedAnchor:explicitHeading?readRoute().anchor:undefined},'',location.href);persist();
 }
 function resourceIdentity(href:string,page=current):{id:string;anchor:string}|undefined{
  if(!payload||/^(?:https?:|mailto:|data:|blob:)/i.test(href))return undefined;
@@ -209,7 +209,7 @@ function markOutline(){
  if(index<0){index=0;for(let i=1;i<headings.length;i++){if(!headings[i].getClientRects().length)continue;if(headings[i].getBoundingClientRect().top<=top)index=i;else break}}
  outlineLinks.forEach((link,i)=>{link.classList.toggle('active',i===index);if(i===index)link.setAttribute('aria-current','location');else link.removeAttribute('aria-current')});
 }
-function releaseHeading(){explicitHeading=undefined;markOutline()}
+function releaseHeading(){if(scroller.scrollHeight<=scroller.clientHeight)return;explicitHeading=undefined;markOutline()}
 function recenterOutline(event:MouseEvent){
  const target=event.target,outline=$('outline-nav');
  if(event.defaultPrevented||!outline.clientHeight||!(target instanceof Element))return;
@@ -296,7 +296,7 @@ function navigate(id:string,anchor='',options:{scroll?:number}={}){
 }
 function routeFromHistory(){
  if(!payload)return;if(routeFrame!==undefined)cancelAnimationFrame(routeFrame);
- routeFrame=requestAnimationFrame(()=>{const {id,anchor}=readRoute();const position=history.state?.doc===id?history.state.scroll:undefined;void mount(id,position==null?anchor:'',position);closeMobile()});
+ routeFrame=requestAnimationFrame(()=>{const {id,anchor}=readRoute();const position=historyOffset(id,anchor,history.state);void mount(id,position==null?anchor:'',position);closeMobile()});
 }
 function closeMenu(){ $('reader-menu').hidden=true;$('more-actions').setAttribute('aria-expanded','false') }
 function showSearch(){

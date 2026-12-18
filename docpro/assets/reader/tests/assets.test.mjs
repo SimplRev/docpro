@@ -54,3 +54,18 @@ test('附件按请求加载、并发去重，file入口可用；失败后可重�
   if(originals.document===undefined)delete globalThis.document;else globalThis.document=originals.document;
  }
 });
+
+test('离线附件原名保留在摘要下，拒绝路径穿越、伪装网址和不可移植文件名',async()=>{
+ const {assetFilename,binaryAssetPath}=await import('../scripts/binary-assets.mjs');
+ const a='1'.repeat(64),b='2'.repeat(64);
+ for(const hash of [a,b]){
+  assert.equal(assetFilename(hash,'docs/表 一.csv',true),hash+'/表 一.csv');
+  assert.equal(assetFilename(hash,'示例.txt',true),hash+'/示例.txt');
+  assert.equal(assetFilename(hash,'示例.txt'),hash+'.txt');
+  assert.equal(assetFilename(hash,'图片.jpg',true),hash+'.jpg');
+  assert.equal(assetFilename(hash,'CON.txt',true),hash+'.txt');
+  assert.ok(binaryAssetPath.test('assets/'+hash+'/表 一.csv'));
+  for(const name of ['../a.txt','a/b.txt','a%2fb.txt','a?.txt','a#b.txt','.hidden.txt','a.js','a\\b.txt'])
+   assert.ok(!binaryAssetPath.test('assets/'+hash+'/'+name));
+ }
+});

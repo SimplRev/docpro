@@ -1,5 +1,8 @@
 import type {Payload} from './types';
 
+// Offline packages may keep a portable basename below the content digest.
+export const binaryAssetPath=/^assets\/[a-f0-9]{64}(?:\.[a-z0-9]{1,12}|\/[\p{L}\p{N}_-][\p{L}\p{N} _().-]*\.(?:txt|csv|tsv|xlsx?|docx?|pptx?|zip))?$/iu;
+
 function bytes(base64:string):Uint8Array<ArrayBuffer>{
  const text=atob(base64),result=new Uint8Array(text.length);
  for(let i=0;i<text.length;i++)result[i]=text.charCodeAt(i);
@@ -31,7 +34,7 @@ export function createAssetLoader(payload:Payload):(id:string)=>Promise<string|u
   // 原始资源交给浏览器按需读取；视频/PDF可直接使用HTTP Range，不预读成Blob。
   if(asset.url!==undefined){
    const live=payload.live&&asset.url.startsWith('live/asset/'+encodeURIComponent(id)+'?v=');
-   if(!live&&!/^assets\/[a-f0-9]{64}(?:\.[a-z0-9]{1,12})?$/.test(asset.url))return Promise.reject(Error('附件路径无效'));
+   if(!live&&!binaryAssetPath.test(asset.url))return Promise.reject(Error('附件路径无效'));
    return Promise.resolve(new URL(asset.url,document.baseURI).href);
   }
   let promise=pending.get(id);
