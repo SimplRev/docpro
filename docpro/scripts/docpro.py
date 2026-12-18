@@ -211,7 +211,24 @@ def main():
     guidance = sub.add_parser('install-guidance', help='幂等合并文档维护指南，不替换无关规则')
     guidance.add_argument('target', type=Path)
     guidance.add_argument('--owner-root', type=Path)
+    repair = sub.add_parser('repair-links', help='预览已移动正文的路径修复，显式指定摘要才写入', allow_abbrev=False)
+    repair.add_argument('target', type=Path)
+    repair.add_argument('--move', nargs=2, action='append', default=[], metavar=('OLD', 'NEW'))
+    repair.add_argument('--allow', action='append', default=[], help='允许修改的单个工程相对路径')
+    repair.add_argument('--review', action='append', default=[], help='含义变化，排除该旧路径')
+    action = repair.add_mutually_exclusive_group()
+    action.add_argument('--apply', help='使用预览摘要执行')
+    action.add_argument('--undo', help='按撤回编号恢复本批')
     args = parser.parse_args()
+    if args.command == 'repair-links':
+        import subprocess
+        options = vars(args).copy()
+        options['target'] = str(args.target)
+        try:
+            return subprocess.run(['node', str(READER / 'scripts/repair-links.mjs')],
+                                  input=json.dumps(options).encode()).returncode
+        except OSError as error:
+            parser.error(str(error))
     try:
         if args.command == 'init':
             target, owner = initialization_paths(args.target, args.owner_root)
