@@ -219,13 +219,20 @@ def main():
     action = repair.add_mutually_exclusive_group()
     action.add_argument('--apply', help='使用预览摘要执行')
     action.add_argument('--undo', help='按撤回编号恢复本批')
+    review = sub.add_parser('review-rule', help='只读定位规则变动后的复核候选', allow_abbrev=False)
+    review.add_argument('target', type=Path)
+    review.add_argument('--topic', required=True)
+    review.add_argument('--source', required=True, action='append', help='获准的主题依据文件，可重复')
+    review.add_argument('--allow', required=True, action='append', help='获准的正文文件，可重复')
+    review.add_argument('--phrase', required=True, action='append', help='旧称或短语，可重复')
+    review.add_argument('--previous', help='上次判断所据的 SHA-256 指纹')
     args = parser.parse_args()
-    if args.command == 'repair-links':
+    if args.command in ('repair-links', 'review-rule'):
         import subprocess
         options = vars(args).copy()
         options['target'] = str(args.target)
         try:
-            return subprocess.run(['node', str(READER / 'scripts/repair-links.mjs')],
+            return subprocess.run(['node', str(READER / 'scripts' / f'{args.command}.mjs')],
                                   input=json.dumps(options).encode()).returncode
         except OSError as error:
             parser.error(str(error))
