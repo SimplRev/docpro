@@ -72,7 +72,20 @@
           </div>
           <button class="icon-button" id="more-actions" aria-label="更多文档操作" aria-controls="reader-menu" aria-expanded="false" title="更多"><svg><use href="#i-more"/></svg></button>
         </div>
-        <div class="reader-menu" id="reader-menu" hidden><a id="download-markdown" download>下载 Markdown</a><button id="open-content" type="button" hidden>打开 content 文件夹</button><button id="open-typora" type="button" hidden>在 Typora 中打开</button><span id="typora-status" role="status" hidden></span></div>
+        <div class="reader-menu" id="reader-menu" hidden>
+          <div class="font-controls" id="font-controls" role="group" aria-label="正文字号">
+            <button id="font-smaller" type="button" aria-label="减小正文字号" title="减小正文字号"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button>
+            <button id="font-reset" type="button"></button>
+            <button id="font-larger" type="button" aria-label="增大正文字号" title="增大正文字号"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg></button>
+            <span class="sr-only" role="status"></span>
+          </div>
+          <a id="download-markdown" download>下载 Markdown</a>
+          <button id="open-content" type="button" hidden>打开 content 文件夹</button>
+          <button id="open-typora" type="button" hidden>在 Typora 中打开</button>
+          <span id="typora-status" role="status" hidden></span>
+          <hr>
+          <button id="reset-labels" type="button" title="只清除当前文档的已阅、文档收藏和颜色" disabled>重置所有标签</button>
+        </div>
       </header>
       <div class="reading-pane">
         <div class="cover-banner" id="cover-banner" hidden><img id="cover-image" alt="页面封面"></div>

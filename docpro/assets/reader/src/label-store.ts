@@ -7,7 +7,7 @@ export function labelStore(runtime:DocproRuntime|undefined,payload:Payload,ids:s
  let memory:Labels|undefined;
  async function remote(edit?:Edit):Promise<Labels>{
   const data=edit?{
-   document:edit.doc,
+   document:edit.doc,resetFilter:edit.resetFilter,
    mark:edit.mark&&{expect:edit.mark.before.rev,next:edit.mark.after},
    filter:edit.filter&&{expect:edit.filter.before.rev,next:edit.filter.after}
   }:{};

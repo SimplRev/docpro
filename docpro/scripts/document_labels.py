@@ -77,7 +77,8 @@ def apply_labels(leaf, project, payload, request):
     fields = set(request)
     reset = fields == {'reset', 'expect'}
     inspect = fields == {'inspect'}
-    if not (reset or inspect or fields in (set(), {'document', 'mark'}, {'filter'},
+    reader_reset = fields in ({'document', 'mark', 'resetFilter'}, {'document', 'mark', 'resetFilter', 'filter'})
+    if not (reset or inspect or reader_reset or fields in (set(), {'document', 'mark'}, {'filter'},
                                             {'document', 'mark', 'filter'})):
         raise ValueError('文档标记请求无效')
     if fields - {'filter'}:
@@ -88,9 +89,22 @@ def apply_labels(leaf, project, payload, request):
         current = marks.get(key, EMPTY)
         if not inspect:
             patch = {'expect': request['expect'], 'next': {**EMPTY, 'rev': uuid.uuid4().hex}} if reset else request['mark']
-            marks[key] = checked_update(current, patch)
+            updated = checked_update(current, patch)
+            if reset and not (current['read'] or current['star'] or current['color']):
+                return {'project': project['id'], 'document': route, 'mark': current}
+            if reader_reset:
+                selected = state['filter']
+                last = not any(matches(updated if k == key else marks.get(k, EMPTY), selected['name'])
+                               for k in keys.values())
+                if (updated != {**EMPTY, 'rev': updated['rev']} or not updated['rev']
+                        or not (current['read'] or current['star'] or current['color'])
+                        or selected['rev'] != request['resetFilter'] or last != ('filter' in request)):
+                    raise ValueError('标记或筛选已变化，未重置')
+            marks[key] = updated
     if 'filter' in request:
         state['filter'] = checked_update(state['filter'], request['filter'], True)
+        if reader_reset and state['filter']['name'] != 'all':
+            raise ValueError('重置只能在最后一项消失时回到全部')
     if fields and not inspect:
         if state['filter']['name'] != 'all' and not any(
                 matches(marks.get(k, EMPTY), state['filter']['name']) for k in keys.values()):

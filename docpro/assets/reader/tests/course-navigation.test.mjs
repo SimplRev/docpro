@@ -86,7 +86,7 @@ test('侧栏书脊与页眉短投影区分层次，不遮挡点击且正文保�
  assert.match(css,/\.topbar::after \{[^}]*radial-gradient[^}]*pointer-events: none/);
  assert.match(css,/\.document-scroll \{[^}]*padding: 40px 36px 80px 44px/);
  assert.match(css,/--article-max-width: 1000px;/);
- assert.match(css,/\.article \{[^}]*max-width: var\(--article-max-width\)[^}]*font-size: 16px; line-height: 28px/);
+ assert.match(css,/\.article \{[^}]*--article-scale: 1;[^}]*max-width: var\(--article-max-width\)[^}]*font-size: var\(--article-size, 1rem\); line-height: calc\(28px \* var\(--article-scale\)\)/);
  assert.match(css,/body.outline-collapsed \.document-scroll \{[^}]*100% - var\(--article-max-width\)/);
  assert.match(css,/100vw - var\(--outline-width\) - var\(--article-max-width\) - 80px/);
  assert.match(css,/100vw - var\(--sidebar-width\) - var\(--outline-width\) - var\(--article-max-width\) - 98px/);

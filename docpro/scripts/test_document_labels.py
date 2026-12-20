@@ -88,3 +88,41 @@ class LabelTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 self.labels(**request)
             self.assertEqual(before, self.registry.path.read_bytes())
+
+    def test_empty_reset_is_a_read_and_stale_version_still_fails(self):
+        for marked in (False, True):
+            if marked:
+                self.mark(self.doc)
+                self.labels(reset=self.doc, expect=self.read['rev'])
+            item = self.labels(inspect=self.doc)
+            before = self.registry.path.stat()
+            self.assertEqual(self.labels(reset=self.doc, expect=item['mark']['rev']), item)
+            self.assertEqual(self.registry.path.stat().st_ino, before.st_ino)
+            with self.assertRaises(ValueError):
+                self.labels(reset=self.doc, expect='3' * 32)
+
+    def test_reader_reset_is_one_checked_mark_and_optional_filter_change(self):
+        self.mark(self.doc, star=True, color='green')
+        selected = {'name': 'green', 'rev': '2' * 32}
+        state = self.labels(filter={'expect': '', 'next': selected})
+        clear = {'document': self.doc, 'resetFilter': selected['rev'],
+                 'mark': {'expect': self.read['rev'], 'next': {**EMPTY, 'rev': '3' * 32}}}
+        fallback = {'expect': selected['rev'], 'next': {**ALL, 'rev': '4' * 32}}
+        for patch in [clear, {**clear, 'resetFilter': ''}, {**clear, 'filter': {**fallback, 'expect': ''}}]:
+            with self.assertRaises(ValueError):
+                self.labels(**patch)
+            self.assertEqual(self.labels(), state)
+        cleared = self.labels(**clear, filter=fallback)
+        self.assertEqual(cleared, {'marks': {self.doc: clear['mark']['next']}, 'filter': fallback['next']})
+        restored = self.labels(document=self.doc, mark={'expect': '3' * 32, 'next': state['marks'][self.doc]},
+                               filter={'expect': '4' * 32, 'next': selected})
+        self.assertEqual(restored, state)
+        self.mark(self.other, color='green')
+        with self.assertRaises(ValueError):
+            self.labels(**clear, filter=fallback)
+        self.assertEqual(self.labels()['marks'][self.doc], state['marks'][self.doc])
+        result = self.labels(**clear)
+        self.assertEqual(result['filter'], selected)
+        self.assertTrue(result['marks'][self.other]['read'])
+        with self.assertRaises(ValueError):
+            self.labels(**clear)

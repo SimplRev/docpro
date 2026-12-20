@@ -77,13 +77,19 @@ export function treeScrollPosition(){
 }
 
 interface Delta<T>{before:T;after:T}
-export interface Edit {doc?:string;mark?:Delta<Mark>;filter?:Delta<Selection>}
-export function makeEdit(state:Labels,ids:readonly string[],choice:{filter:Filter}|{doc:string;label:Label}):Edit|undefined{
+export interface Edit {doc?:string;mark?:Delta<Mark>;filter?:Delta<Selection>;resetFilter?:string}
+export function marked(mark:Mark){return Boolean(mark.read||mark.star||mark.color)}
+export function makeEdit(state:Labels,ids:readonly string[],choice:{filter:Filter}|{doc:string;label:Label}|{doc:string;reset:true}):Edit|undefined{
  const edit:Edit={};
  let name=state.filter.name;
  if('doc' in choice){
   if(!ids.includes(choice.doc))return;
-  const before=markOf(state,choice.doc),after=toggle(before,choice.label);
+  const before=markOf(state,choice.doc);
+  if('reset' in choice){
+   if(!marked(before))return;
+   edit.resetFilter=state.filter.rev;
+  }
+  const after='reset' in choice?{...empty,rev:revision()}:toggle(before,choice.label);
   edit.doc=choice.doc;edit.mark={before,after};
   if(!ids.some(id=>matches(id===choice.doc?after:markOf(state,id),name)))name='all';
  }else name=choice.filter;
@@ -97,6 +103,12 @@ export function inverse(edit:Edit):Edit{
 export function applyEdit(state:Labels,edit:Edit):Labels|undefined{
  if(edit.mark&&markOf(state,edit.doc!).rev!==edit.mark.before.rev)return;
  if(edit.filter&&state.filter.rev!==edit.filter.before.rev)return;
+ if(edit.resetFilter!==undefined){
+  // Another tab may have changed the *other* matches without changing the filter.
+  const {name,rev}=state.filter;
+  const last=!matches(empty,name)&&!Object.entries(state.marks).some(([id,m])=>id!==edit.doc&&matches(m,name));
+  if(rev!==edit.resetFilter||last!==Boolean(edit.filter))return;
+ }
  return {marks:edit.mark?{...state.marks,[edit.doc!]:edit.mark.after}:state.marks,filter:edit.filter?.after||state.filter};
 }
 

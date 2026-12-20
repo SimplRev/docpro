@@ -281,7 +281,8 @@ class Registry:
             if leaf is None:
                 raise ValueError('项目未在当前注册表中登记')
             result = apply_labels(leaf, project, payload, request)
-            if request and 'inspect' not in request:
+            unchanged = 'reset' in request and result['mark']['rev'] == request['expect']
+            if request and 'inspect' not in request and not unchanged:
                 self._write(value, before)
             return result
 

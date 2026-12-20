@@ -127,3 +127,38 @@ test('cycling only filters rows, never unfolds paths or restores an earlier tree
  assert.match(select,/step\(renderNav,edit\)/);
  assert.doesNotMatch(select,/expanded\.|restoreTree\(|pendingNav=0|\.focus\(|setPanel\(/);
 });
+
+test('one document reset covers every nonempty combination, all filters, reversal and no-ops',()=>{
+ const ids=['one','other'];
+ for(const read of [false,true])for(const star of [false,true])for(const color of ['','orange','green','blue'])for(const name of filters){
+  const state=initial(),mark={read,star,color,rev:'a'};
+  state.marks.one=mark;state.marks.other={...empty,rev:'b'};
+  state.filter={name,rev:'c'};
+  const edit=makeEdit(state,ids,{doc:'one',reset:true});
+  if(!read&&!star&&!color){assert.equal(edit,undefined);continue}
+  const after=applyEdit(state,edit);
+  assert.deepEqual(after.marks.one,{...empty,rev:edit.mark.after.rev});
+  assert.notEqual(after.marks.one.rev,'a');
+  assert.equal(after.filter.name,['all','default'].includes(name)?name:'all');
+  assert.equal(after.marks.other,state.marks.other);
+  assert.deepEqual(applyEdit(after,inverse(edit)),state);
+  assert.equal(makeEdit(after,ids,{doc:'one',reset:true}),undefined);
+  assert.equal(makeEdit(state,ids,{doc:'unknown',reset:true}),undefined);
+ }
+});
+
+test('reset guards the selected version and last match in both directions',()=>{
+ const ids=['one','two'],state=initial();
+ state.marks.one={...empty,star:true,rev:'a'};state.filter={name:'star',rev:'b'};
+ const last=makeEdit(state,ids,{doc:'one',reset:true});
+ state.marks.two={...empty,star:true,rev:'c'};
+ assert.equal(applyEdit(state,last),undefined);
+ const multi=makeEdit(state,ids,{doc:'one',reset:true});
+ assert.equal(multi.filter,undefined);
+ assert.equal(applyEdit(state,multi).filter.name,'star');
+ assert.equal(applyEdit({...state,filter:{name:'read',rev:'new'}},multi),undefined);
+ delete state.marks.two;
+ assert.equal(applyEdit(state,multi),undefined);
+ state.marks.one={...state.marks.one,rev:'new'};
+ assert.equal(applyEdit(state,last),undefined);
+});

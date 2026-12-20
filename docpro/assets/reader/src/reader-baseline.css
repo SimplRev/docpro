@@ -193,12 +193,12 @@ svg { flex: none; vertical-align: middle; }
 .outline-reopen[data-await-pointer-leave]:not(:focus-visible)::after { visibility: hidden; }
 .outline-reopen svg { width: 18px; height: 18px; }
 .document-scroll { flex: 1; min-width: 0; overflow: auto; padding: 40px 36px 80px 44px; overscroll-behavior-y: contain; scroll-padding-top: 24px; scrollbar-width: none; }
-.article { width: 100%; max-width: var(--article-max-width); margin: 0; padding: 0; color: var(--reader-ink); font-size: 16px; line-height: 28px; overflow-wrap: break-word; }
+.article { --article-scale: 1; width: 100%; max-width: var(--article-max-width); margin: 0; padding: 0; color: var(--reader-ink); font-size: var(--article-size, 1rem); line-height: calc(28px * var(--article-scale)); overflow-wrap: break-word; }
 .article h1:not(.document-title) { line-height: 1.4; }
-.article h1.document-title { display: flex; align-items: flex-start; gap: 9px; margin: 0 0 18px; padding: 0; border: 0; font-size: 34px; font-weight: 600; line-height: 44px; letter-spacing: 0; }
+.article h1.document-title { display: flex; align-items: flex-start; gap: 9px; margin: 0 0 18px; padding: 0; border: 0; font-size: calc(34px * var(--article-scale)); font-weight: 600; line-height: calc(44px * var(--article-scale)); letter-spacing: 0; }
 .title-icon { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 36px; height: 43px; font-size: 31px; line-height: 1; }
 .document-title > span:last-child { min-width: 0; }
-.document-meta { display: flex; align-items: center; gap: 14px; min-height: 20px; margin: 0 0 24px; color: var(--reader-muted); font-size: 14px; line-height: 20px; }
+.document-meta { display: flex; align-items: center; gap: 14px; min-height: 20px; margin: 0 0 24px; color: var(--reader-muted); font-size: calc(14px * var(--article-scale)); line-height: calc(20px * var(--article-scale)); }
 .document-meta svg { width: 14px; height: 14px; margin-right: 3px; }
 .article p { margin: 0 0 12px; white-space: pre-wrap; }
 .article p:empty { min-height: 18px; margin-bottom: 8px; }
@@ -208,10 +208,10 @@ svg { flex: none; vertical-align: middle; }
 .article a:is(:visited, .reader-link-read) { color: var(--reader-link-visited); text-decoration-color: var(--link-ink, var(--reader-link)); }
 .article a[href]:is(:hover, :focus-visible) { color: var(--reader-link-hover); text-decoration-color: var(--reader-link-hover); text-decoration-thickness: 2px; }
 .article h2, .article h3, .article h4, .article h5, .article h6 { color: var(--reader-ink); letter-spacing: 0; }
-.article h2 { margin: 44px 0 10px; font-size: 26px; font-weight: 600; line-height: 36px; }
-.article h3 { margin: 30px 0 10px; font-size: 22px; font-weight: 600; line-height: 32px; }
-.article h4 { margin: 24px 0 8px; font-size: 20px; font-weight: 600; line-height: 30px; }
-.article h5, .article h6 { margin: 22px 0 8px; font-size: 18px; font-weight: 600; line-height: 28px; }
+.article h2 { margin: 44px 0 10px; font-size: calc(26px * var(--article-scale)); font-weight: 600; line-height: calc(36px * var(--article-scale)); }
+.article h3 { margin: 30px 0 10px; font-size: calc(22px * var(--article-scale)); font-weight: 600; line-height: calc(32px * var(--article-scale)); }
+.article h4 { margin: 24px 0 8px; font-size: calc(20px * var(--article-scale)); font-weight: 600; line-height: calc(30px * var(--article-scale)); }
+.article h5, .article h6 { margin: 22px 0 8px; font-size: calc(18px * var(--article-scale)); font-weight: 600; line-height: calc(28px * var(--article-scale)); }
 .article .heading-number { color: inherit; margin-right: 6px; }
 .article ul, .article ol { margin: 0 0 8px; padding-left: 23px; }
 .article li { min-height: 26px; padding-left: 1px; }
@@ -222,15 +222,15 @@ svg { flex: none; vertical-align: middle; }
 .article figure { max-width: 100%; margin: 14px 0 18px; }
 .article img { display: block; max-width: 100%; height: auto; border: 0; }
 .article figure > img { cursor: zoom-in; }
-.article figcaption { margin: -10px 0 16px; color: var(--reader-muted); font-size: 13px; line-height: 22px; text-align: center; }
-.article pre { position: relative; max-width: 100%; margin: 12px 0 18px; padding: 16px 20px; overflow: auto; border: 0; border-radius: 4px; background: var(--reader-code); color: var(--reader-ink); font-size: 14px; line-height: 22px; white-space: pre; tab-size: 4; }
+.article figcaption { margin: -10px 0 16px; color: var(--reader-muted); font-size: calc(13px * var(--article-scale)); line-height: calc(22px * var(--article-scale)); text-align: center; }
+.article pre { position: relative; max-width: 100%; margin: 12px 0 18px; padding: 16px 20px; overflow: auto; border: 0; border-radius: 4px; background: var(--reader-code); color: var(--reader-ink); font-size: calc(14px * var(--article-scale)); line-height: calc(22px * var(--article-scale)); white-space: pre; tab-size: 4; }
 .article code { font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace; font-size: .9em; }
 .article pre code { padding: 0; background: transparent; color: inherit; font-size: inherit; line-height: inherit; white-space: inherit; }
 /* 行内代码外观参考本机 Typora 的 Claude Like 主题（claude-like.css 的 code/tt）。 */
 .article :not(pre) > code { padding: .08em .42em; border: 1px solid var(--reader-inline-code-border); border-radius: 999px; font-size: .9em; background: var(--reader-inline-code-bg); color: var(--reader-inline-code); }
 .article mark:not([class]) { padding: 0 2px; border-radius: 2px; background: var(--reader-inline-mark-bg); color: inherit; }
 .article code.math { color: var(--reader-ink); white-space: pre-wrap; }
-.article table { display: block; width: max-content; max-width: 100%; margin: 14px 0 20px; overflow-x: auto; border-collapse: collapse; border-spacing: 0; font-size: 15px; line-height: 24px; }
+.article table { display: block; width: max-content; max-width: 100%; margin: 14px 0 20px; overflow-x: auto; border-collapse: collapse; border-spacing: 0; font-size: calc(15px * var(--article-scale)); line-height: calc(24px * var(--article-scale)); }
 /* Carbon: separate header and subtle borders by role; retain the page color for data cells.
    https://www.carbondesignsystem.com/building-blocks/core/components/data-table/specifications */
 .article td, .article th { min-width: 80px; padding: 8px 12px; border: 1px solid var(--reader-table-border); vertical-align: top; }
@@ -246,11 +246,11 @@ svg { flex: none; vertical-align: middle; }
 .article .grid { display: flex; align-items: flex-start; gap: 24px; margin: 8px 0 16px; }
 .article .grid > .column { min-width: 0; flex: 1; }
 .article .column > :first-child { margin-top: 0; }
-.article .missing { margin: 12px 0 18px; padding: 12px 16px; border: 0; border-left: 3px solid var(--reader-blue); border-radius: 0; background: var(--reader-code); color: var(--reader-blue-hover); font-size: 14px; line-height: 24px; }
+.article .missing { margin: 12px 0 18px; padding: 12px 16px; border: 0; border-left: 3px solid var(--reader-blue); border-radius: 0; background: var(--reader-code); color: var(--reader-blue-hover); font-size: calc(14px * var(--article-scale)); line-height: calc(24px * var(--article-scale)); }
 .article hr { height: 0; margin: 26px 0; border: 0; border-top: 1px solid var(--reader-accent-rule); }
 .article video, .article iframe { max-width: 100%; }
 .article details { margin: 12px 0; padding: 12px 0; border: 0; border-top: 1px solid var(--reader-border); border-radius: 0; }
-.article details > summary { color: var(--reader-muted); font-size: 14px; }
+.article details > summary { color: var(--reader-muted); font-size: calc(14px * var(--article-scale)); }
 .article [id] { scroll-margin-top: 24px; }
 .article [id]:target { scroll-margin-top: 24px; }
 
@@ -271,9 +271,15 @@ body.sidebar-collapsed:not(.outline-collapsed) .document-scroll { padding-right:
   .reader[data-directory-preview="outline"] .outline-toggle, .reader[data-directory-preview="outline"] .outline-reopen::after { visibility: hidden; }
 }
 .drawer-backdrop { display: none; }
-.reader-menu { position: fixed; z-index: 80; top: 54px; right: 18px; width: max-content; max-width: calc(100vw - 32px); padding: 6px; border: 1px solid var(--reader-border); border-radius: 6px; background: var(--reader-surface); box-shadow: var(--reader-shadow); }
+.reader-menu { position: fixed; max-height: calc(100dvh - 16px); overflow: auto; z-index: 80; top: 54px; right: 18px; width: max-content; max-width: calc(100vw - 32px); padding: 6px; border: 1px solid var(--reader-border); border-radius: 6px; background: var(--reader-surface); box-shadow: var(--reader-shadow); }
 .reader-menu button, .reader-menu a { display: flex; align-items: center; justify-content: center; gap: 9px; width: 100%; padding: 8px 10px; border: 0; border-radius: 4px; background: transparent; color: var(--reader-ink); font-size: 14px; line-height: 24px; text-align: center; }
-.reader-menu button:hover, .reader-menu a:hover { background: var(--reader-hover); text-decoration: none; }
+.reader-menu button:enabled:hover, .reader-menu a:hover { background: var(--reader-hover); text-decoration: none; }
+.font-controls { display: flex; justify-content: space-evenly; gap: 8px; padding: 5px 4px 7px; }
+.reader-menu .font-controls button { width: 32px; height: 32px; padding: 0; border: 1px solid var(--reader-border); border-radius: 50%; color: var(--reader-ink); touch-action: manipulation; }
+.reader-menu #font-reset { width: auto; min-width: 4em; padding: 0 .6em; border-radius: 2em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.font-controls svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
+.font-controls button:enabled:is(:hover, :focus-visible) { color: var(--reader-focus); border-color: var(--reader-accent-rule); background: var(--reader-focus-surface); }
+.font-controls button:enabled:active { transform: scale(.94); }
 #typora-status:not([hidden]) { display: block; max-width: 240px; padding: 6px 10px; color: var(--reader-muted); font-size: 12px; line-height: 1.5; white-space: normal; }
 .reader-menu hr { height: 0; margin: 5px 4px; border: 0; border-top: 1px solid var(--reader-border); }
 dialog.image-viewer { position: fixed; inset: 0; width: 100vw; height: 100vh; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 50px 30px; overflow: auto; border: 0; background: #18191d; color: #fff; }
@@ -290,7 +296,7 @@ dialog.image-viewer .icon-button:hover { background: #ffffff30; }
 @media (max-width: 1200px) {
   :root { --sidebar-width: 280px; --outline-width: 218px; }
   .document-scroll { padding-left: 32px; padding-right: 28px; }
-  .article h1.document-title { font-size: 31px; line-height: 42px; }
+  .article h1.document-title { font-size: calc(31px * var(--article-scale)); line-height: calc(42px * var(--article-scale)); }
   .outline { padding-left: 16px; }
 }
 @media (max-width: 1000px) {
@@ -327,13 +333,13 @@ dialog.image-viewer .icon-button:hover { background: #ffffff30; }
   .nav-heading { min-height: 44px; }
   .document-scroll, body.outline-collapsed .document-scroll, body.sidebar-collapsed:not(.outline-collapsed) .document-scroll { padding: 40px 22px 64px; }
   .has-cover .document-scroll, body.outline-collapsed .has-cover .document-scroll, body.sidebar-collapsed:not(.outline-collapsed) .has-cover .document-scroll { padding-top: calc(var(--cover-height) + 36px); }
-  .article { max-width: none; font-size: 16px; line-height: 27px; }
-  .article h1.document-title { gap: 7px; font-size: 27px; line-height: 38px; }
+  .article { max-width: none; line-height: calc(27px * var(--article-scale)); }
+  .article h1.document-title { gap: 7px; font-size: calc(27px * var(--article-scale)); line-height: calc(38px * var(--article-scale)); }
   .title-icon { width: 30px; height: 37px; font-size: 26px; }
-  .document-meta { margin-bottom: 28px; font-size: 12px; }
-  .article h2 { margin-top: 38px; font-size: 24px; line-height: 34px; }
-  .article h3 { font-size: 21px; line-height: 31px; }
-  .article pre { margin-left: 0; margin-right: 0; padding: 14px; font-size: 13px; }
+  .document-meta { margin-bottom: 28px; font-size: calc(12px * var(--article-scale)); }
+  .article h2 { margin-top: 38px; font-size: calc(24px * var(--article-scale)); line-height: calc(34px * var(--article-scale)); }
+  .article h3 { font-size: calc(21px * var(--article-scale)); line-height: calc(31px * var(--article-scale)); }
+  .article pre { margin-left: 0; margin-right: 0; padding: 14px; font-size: calc(13px * var(--article-scale)); }
   .article .grid { display: block; }
   .article .grid > .column + .column { margin-top: 16px; }
   .article td, .article th { min-width: 70px; padding: 7px 9px; }
@@ -344,13 +350,14 @@ dialog.image-viewer .icon-button:hover { background: #ffffff30; }
   body.outline-open:not(.nav-open) .drawer-backdrop { top: var(--topbar-height); }
   .reader-menu { top: 52px; right: 10px; }
   .reader-menu button, .reader-menu a { min-height: 44px; }
+  .reader-menu .font-controls button { width: 44px; height: 44px; }
   dialog.image-viewer { padding: 60px 8px; }
 }
 @media (max-width: 420px) {
   .topbar-actions { gap: 1px; }
   .topbar .primary-button { max-width: 80px; overflow: hidden; text-overflow: ellipsis; }
   .document-scroll, body.outline-collapsed .document-scroll, body.sidebar-collapsed:not(.outline-collapsed) .document-scroll { padding-left: 18px; padding-right: 18px; }
-  .article h1.document-title { font-size: 25px; line-height: 35px; }
+  .article h1.document-title { font-size: calc(25px * var(--article-scale)); line-height: calc(35px * var(--article-scale)); }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; }
@@ -375,7 +382,7 @@ dialog.image-viewer .icon-button:hover { background: #ffffff30; }
   html, body, .reader, .workspace, .reading-pane, .document-scroll { display: block; height: auto; overflow: visible; }
   .sidebar, .topbar, .outline, .outline-reopen, .drawer-backdrop, .reader-menu, .cover-banner { display: none !important; }
   .document-scroll, .has-cover .document-scroll, body.outline-collapsed .document-scroll, body.outline-collapsed .has-cover .document-scroll, body.sidebar-collapsed:not(.outline-collapsed) .has-cover .document-scroll { padding: 0; }
-  .article { max-width: none; font-size: 12pt; }
+  .article { --article-scale: 1 !important; max-width: none; font-size: 12pt; }
   .article pre code span { color: inherit; }
   .article pre { white-space: pre-wrap; overflow-wrap: anywhere; }
   .article a:is(:link, :visited, .reader-link-read)[href] { color: inherit; text-decoration-color: currentColor; }
