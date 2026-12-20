@@ -41,7 +41,7 @@ test('定位是有名称的独立按钮，主页图标与文字共用一个按�
  assert.match(home,/href="#i-home"/);assert.match(home,/class="brand-name">项目文档/);
  assert.equal((html.match(/id="go-home"/g)||[]).length,1);
  assert.match(html,/<button[^>]*id="locate-document"[^>]*aria-label="定位当前文档"[^>]*aria-controls="wiki-nav"/);
- assert.match(source,/\$\('locate-document'\)\.onclick=locateCurrentDocument/);
+ assert.match(source,/\$\('locate-document'\)\.onclick=[^}]+step\(locateCurrentDocument,/);
  const css=await fs.readFile(new URL('../src/style.css',import.meta.url),'utf8');
  assert.match(css,/\.icon-button\.home-link\s*\{[^}]*width: auto/);
 });

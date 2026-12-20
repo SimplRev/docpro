@@ -40,7 +40,11 @@
         <button class="icon-button panel-control" id="collapse-sidebar" aria-label="收起项目导航" aria-controls="sidebar" aria-expanded="true" data-tooltip="收起面板"><svg aria-hidden="true"><use href="#i-panel-collapse"/></svg></button>
         <button class="icon-button home-link" id="go-home" type="button" aria-label="项目文档，返回手册首页" title="手册首页"><svg aria-hidden="true"><use href="#i-home"/></svg><span class="brand-name">项目文档</span></button>
       </div>
-      <div class="space-card"><div class="space-avatar" aria-hidden="true"><img id="site-logo" alt=""></div><div class="space-info"><div class="space-title" id="site-title">项目文档</div></div></div>
+      <div class="space-card"><div class="space-avatar" aria-hidden="true"><img id="site-logo" alt=""></div><div class="space-info"><div class="space-title" id="site-title">项目文档</div></div>
+        <button class="icon-button" type="button" id="label-filter" aria-label="筛选文档，当前全部" aria-controls="wiki-nav" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18l-7 8v5l-4 2v-7z"/></svg><span>全部</span>
+        </button>
+      </div>
       <label class="search-box" for="search-input"><svg aria-hidden="true"><use href="#i-search"/></svg><input id="search-input" type="search" aria-label="搜索全部项目文档" placeholder="搜索文档…" autocomplete="off" spellcheck="false" aria-controls="wiki-nav"><kbd aria-hidden="true">⌘K</kbd></label>
       <div class="nav-heading"><span>目录</span><div class="nav-actions"><button class="icon-button locate-document" id="locate-document" type="button" aria-label="定位当前文档" aria-controls="wiki-nav" title="定位当前文档" disabled><svg aria-hidden="true"><use href="#i-locate"/></svg></button><button class="icon-button" id="collapse-tree" type="button" aria-label="展开全部" aria-controls="wiki-nav" title="展开全部" disabled><svg aria-hidden="true"><use href="#i-expand-tree"/></svg></button></div></div>
       <p class="search-status" id="search-status" role="status" aria-live="polite" hidden></p>
@@ -55,6 +59,17 @@
         <div class="topbar-copy"><div class="topbar-title" id="topbar-title"></div><div class="topbar-subtitle" id="topbar-subtitle"></div></div>
         <div class="topbar-actions">
           <button class="icon-button mobile-toc" id="mobile-toc" aria-label="展开本篇目录" aria-controls="outline" aria-expanded="false"><svg aria-hidden="true"><use href="#i-outline-open"/></svg></button>
+          <div id="document-labels" hidden>
+            <div role="group" aria-label="文档状态">
+              <button type="button" class="icon-button" data-label="read" aria-label="已阅" title="已阅" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg></button>
+              <button type="button" class="icon-button" data-label="star" aria-label="收藏文档" title="收藏文档" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2.7 2.9 6 6.6.9-4.8 4.7 1.1 6.5-5.8-3.1-5.8 3.1 1.1-6.5-4.8-4.7 6.6-.9z"/></svg></button>
+            </div>
+            <div role="group" aria-label="颜色标签，再点同色取消">
+              <button type="button" class="icon-button" data-label="orange" aria-label="橙色标签" title="橙色标签，再点取消" aria-pressed="false"></button>
+              <button type="button" class="icon-button" data-label="green" aria-label="绿色标签" title="绿色标签，再点取消" aria-pressed="false"></button>
+              <button type="button" class="icon-button" data-label="blue" aria-label="蓝色标签" title="蓝色标签，再点取消" aria-pressed="false"></button>
+            </div>
+          </div>
           <button class="icon-button" id="more-actions" aria-label="更多文档操作" aria-controls="reader-menu" aria-expanded="false" title="更多"><svg><use href="#i-more"/></svg></button>
         </div>
         <div class="reader-menu" id="reader-menu" hidden><a id="download-markdown" download>下载 Markdown</a><button id="open-content" type="button" hidden>打开 content 文件夹</button><button id="open-typora" type="button" hidden>在 Typora 中打开</button><span id="typora-status" role="status" hidden></span></div>

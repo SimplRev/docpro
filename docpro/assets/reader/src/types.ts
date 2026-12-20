@@ -1,6 +1,6 @@
 export interface PrefixRule {label?:string;series?:string;original?:boolean;identity?:boolean;unit?:string}
 export interface HeadingRule extends PrefixRule {title:string}
-export interface DocumentRole {order:number;nav:PrefixRule;displayTitle?:string;updated?:string;parent?:string;icon?:RootIcon}
+export interface DocumentRole {id?:string;order:number;nav:PrefixRule;displayTitle?:string;updated?:string;parent?:string;icon?:RootIcon}
 import type {RootIcon} from './icons';
 export type {RootIcon} from './icons';
 export interface DirectoryNode {id:string;title:string;kind:'folder'|'document';pageId?:string;children:DirectoryNode[]}

@@ -1,5 +1,8 @@
 import {bookmarkRoute,initialOffset,historyOffset} from './bookmark';
 import './style.css';
+import {applyEdit,changeFilteredBranches,initial,makeEdit,markOf,matches,names,nextFilter,treeScrollPosition,visibleTree,type Edit,type Filter,type Label,type Labels} from './document-labels';
+import {labelStore} from './label-store';
+import {labelHistory} from './label-history';
 import type {Page,Payload} from './types';
 import {renderMarkdown,escape} from './render';
 import {buildDocumentTree,type NavNode} from './document-tree';
@@ -46,17 +49,134 @@ let pageStore:ReturnType<typeof createPageStore>,prefetch:ReturnType<typeof crea
 let hoverTimer:ReturnType<typeof setTimeout>|undefined;
 let headings:HTMLElement[]=[],outlineLinks:HTMLAnchorElement[]=[],cleanup=()=>{},generation=0,restoring=false;
 let explicitHeading:HTMLElement|undefined,headingFeedback:Animation|undefined;
-let scrollTimer:number|undefined,routeFrame:number|undefined;
+let scrollTimer:number|undefined;
 const mobile=()=>isSidebarDrawer(innerWidth);
 const compactOutline=()=>matchMedia('(max-width: 1000px)').matches;
 function readRoute(){return bookmarkRoute(location.hash,home,docs,payload?.aliases)}
+const labelButton=$<HTMLButtonElement>('label-filter'),labelGroup=$('document-labels');
+let labels=initial(),ids:string[]=[],selected=new Set<string>(),shown:NavNode[]=[];
+let store:ReturnType<typeof labelStore>,labelQueue=Promise.resolve(),writeNumber=0,ready=false;
+const trail=labelHistory(storageKey+':history:',history.state?.cursor);
+let toastTimer=0;
+function notice(message:string){
+ const toast=$('toast');toast.textContent=message;toast.hidden=false;
+ clearTimeout(toastTimer);toastTimer=window.setTimeout(()=>toast.hidden=true,4500);
+}
+function reconcile(next:Labels){
+ const same=labels.filter.rev===next.filter.rev&&Object.keys(labels.marks).length===Object.keys(next.marks).length
+  &&Object.keys(labels.marks).every(id=>labels.marks[id].rev===next.marks[id]?.rev);
+ labels=next;
+ if(ready&&!same)renderNav();
+}
+function refreshLabels(){
+ const observed=writeNumber;
+ labelQueue=labelQueue.then(async()=>{
+  if(observed!==writeNumber)return;
+  const state=await store();
+  if(observed===writeNumber)reconcile(state);
+ }).catch(()=>notice('无法读取标记，请刷新重试'));
+ return labelQueue;
+}
+function applyLabelChange(edit:Edit){
+ const updated=applyEdit(labels,edit);
+ if(!updated){notice('标记或筛选已更新，保留较新的记录');void refreshLabels();return false}
+ labels=updated;
+ const number=++writeNumber;
+ labelQueue=labelQueue.then(async()=>{
+  const saved=await store(edit);
+  if(number!==writeNumber)return;
+  reconcile(saved);
+ }).catch(async()=>{
+  notice('标记或筛选未保存，正在核对最新记录');
+  try{const latest=await store();if(number===writeNumber){labels=latest;renderNav()}}catch{notice('保存失败，请重新打开本机阅读器')}
+ });
+ return true;
+}
+function syncLabels(){
+ const filter=labels.filter.name;
+ selected=new Set(ids.filter(id=>matches(markOf(labels,id),filter)));
+ const current=filter!=='all'&&!selected.size?'all':filter;
+ shown=current==='all'?roots:visibleTree(roots,docs,pageNodes,selected);
+ const next=nextFilter(ids,labels);
+ labelButton.disabled=next===current;
+ labelButton.hidden=false;labelButton.querySelector('span')!.textContent=names[current];
+ labelButton.toggleAttribute('data-active',current!=='all');
+ labelButton.title='筛选文档，当前'+names[current]+'，点击切换到'+names[next];
+ labelButton.setAttribute('aria-label',labelButton.title);
+ labelGroup.hidden=!activeDoc||!ids.includes(activeDoc);
+ const mark=markOf(labels,activeDoc||'');
+ for(const button of labelGroup.querySelectorAll<HTMLButtonElement>('[data-label]')){
+  button.setAttribute('aria-pressed',String(matches(mark,button.dataset.label as Label)));
+ }
+ const count=current==='all'?ids.length:selected.size;
+ $('doc-count').textContent=count+(payload?.config.mode==='documents'?' 篇文档':' 篇项目文档');
+ $('wiki-nav').setAttribute('aria-label',names[current]+'项目文档');
+}
+interface TreePosition {expanded:string[];top:number}
+const treeScroll=treeScrollPosition();
+let pendingNav:number|undefined,pendingOutline:number|undefined;
+const treePosition=():TreePosition=>({expanded:[...expanded],top:treeScroll.read($('wiki-nav').scrollTop)});
+function restoreTree(tree:TreePosition){
+ expanded.clear();
+ for(const id of tree.expanded)if(navNodes.has(id))expanded.add(id);
+ pendingNav=tree.top;
+}
+function restoreOffsets(){
+ if(pendingNav!==undefined&&!$('wiki-nav').hasAttribute('aria-busy')){
+  treeScroll.restore($('wiki-nav'),pendingNav);pendingNav=undefined;
+ }
+ if(pendingOutline!==undefined&&!restoring){
+  $('outline-nav').scrollTop=pendingOutline;pendingOutline=undefined;
+ }
+}
+function view(){
+ return {doc:activeDoc,scroll:scroller.scrollTop,selectedAnchor:explicitHeading?readRoute().anchor:undefined,
+  tree:treePosition(),query:search.value,outlineTop:$('outline-nav').scrollTop,
+  sidebarCollapsed:document.body.classList.contains('sidebar-collapsed'),outlineCollapsed,
+  drawer:document.body.classList.contains('nav-open')?'sidebar':document.body.classList.contains('outline-open')?'outline':'',
+  cursor:trail.current};
+}
+type View=ReturnType<typeof view>;
+function rememberView(){
+ if(!ready||restoring||!activeDoc)return;
+ history.replaceState(view(),'',location.href);
+}
+function step(action:()=>void,edit?:Edit){
+ if(!ready||restoring)return;
+ const before=view();
+ if(edit){
+  if(!applyLabelChange(edit))return;
+  trail.advance(edit);
+  // Filtering changes the visible rows only. Do not replace the user's expansion choices.
+  pendingNav=before.tree.top;
+ }
+ action();restoreOffsets();
+ const after=view();
+ if(JSON.stringify(before)===JSON.stringify(after))return;
+ history.replaceState(before,'',location.href);
+ history.pushState(after,'',location.href);
+}
+function selectLabel(choice:{doc:string;label:Label}|{filter:Filter}){
+ const edit=makeEdit(labels,ids,choice);if(!edit)return;
+ step(renderNav,edit);
+}
+labelGroup.onclick=event=>{
+ const label=(event.target as Element).closest<HTMLButtonElement>('[data-label]')?.dataset.label as Label|undefined;
+ if(activeDoc&&label)selectLabel({doc:activeDoc,label});
+};
+labelButton.onclick=()=>selectLabel({filter:nextFilter(ids,labels)});
 function persist(){
- if(!payload)return;
- try{localStorage.setItem(storageKey,JSON.stringify({lastDoc:activeDoc,positions,sidebarCollapsed:document.body.classList.contains('sidebar-collapsed'),outlineCollapsed}))}catch{}
+ if(!payload||document.visibilityState==='hidden')return;
+ try{
+  const previous=JSON.parse(localStorage.getItem(storageKey)||'{}')||{};
+  const state={...previous,lastDoc:activeDoc,sidebarCollapsed:document.body.classList.contains('sidebar-collapsed'),outlineCollapsed};
+  if(activeDoc&&Object.hasOwn(positions,activeDoc))state.positions={...previous.positions,[activeDoc]:positions[activeDoc]};
+  localStorage.setItem(storageKey,JSON.stringify(state));
+ }catch{}
 }
 function savePosition(){
  if(!activeDoc||restoring||!payload)return;
- positions[activeDoc]=scroller.scrollTop;history.replaceState({doc:activeDoc,scroll:scroller.scrollTop,selectedAnchor:explicitHeading?readRoute().anchor:undefined},'',location.href);persist();
+ restoreOffsets();positions[activeDoc]=scroller.scrollTop;rememberView();persist();
 }
 function resourceIdentity(href:string,page=current):{id:string;anchor:string}|undefined{
  if(!payload||/^(?:https?:|mailto:|data:|blob:)/i.test(href))return undefined;
@@ -103,12 +223,13 @@ function prefetchChildren(id:string){
  prefetch?.plan(prefetchPages(id===home?roots:node?.children||[]));
 }
 function renderNav(){
- if(renderSearch()){syncNav();return}
+ syncLabels();
+ if(renderSearch()){syncNav();restoreOffsets();return}
  $('search-status').hidden=true;
- $('wiki-nav').innerHTML=renderDocumentTree(roots,expanded,projectMark,payload?.icons);syncNav();
+ $('wiki-nav').innerHTML=renderDocumentTree(shown,expanded,projectMark,payload?.icons);syncNav();restoreOffsets();
 }
 function syncCollapseTree(){
- const button=$<HTMLButtonElement>('collapse-tree'), action=search.value.trim()?undefined:treeBulkAction(roots,expanded);
+ const button=$<HTMLButtonElement>('collapse-tree'), action=search.value.trim()?undefined:treeBulkAction(shown,expanded);
  button.disabled=!action;
  button.title=action==='collapse'?'收起全部':'展开全部';button.setAttribute('aria-label',button.title);
  button.querySelector('use')!.setAttribute('href',action==='collapse'?'#i-collapse-tree':'#i-expand-tree');
@@ -277,7 +398,7 @@ async function mount(id:string,anchor='',position?:number,preserveTree=false){
   const dispose=await renderMarkdown(body,rawDocument?markdown:markdown.replace(/^#\s+[^\n]+\n/,''),href=>resource(href,doc),href=>downloadName(href,doc));
   if(operation!==generation){dispose();return}cleanup=dispose;mountedDoc=id;
   if(id===home)body.querySelector('ol')?.classList.add('home-entry-list');
-  // 站内文档切换不加载新网页，复用阅读位置识别已读，不另建历史。
+  // 仅为访问过的链接着色。手动“已阅”不读取访问记录。
   for(const link of body.querySelectorAll<HTMLAnchorElement>('a[href^="#/"]')){
    const [target,section]=link.getAttribute('href')!.slice(2).split('/');
    try{if(!section&&Object.hasOwn(positions,decodeURIComponent(target)))link.classList.add('reader-link-read')}catch{}
@@ -290,20 +411,53 @@ async function mount(id:string,anchor='',position?:number,preserveTree=false){
  // 历史滚动位置可能代替anchor传入；仍核验当前URL，避免登记已经删除的章节。
  const focusAnchor=globalNavigation?readRoute().anchor:'';
  if(focusAnchor&&!article.querySelector<HTMLElement>('[id="'+CSS.escape(focusAnchor)+'"]'))history.replaceState(history.state,'',routeURL(id));
- if(target){let parent=target.parentElement;while(parent&&parent!==article){if(parent instanceof HTMLDetailsElement)parent.open=true;parent=parent.parentElement}scroller.scrollTop+=target.getBoundingClientRect().top-scroller.getBoundingClientRect().top-32}
+ const savedAnchor=preserveTree?history.state?.selectedAnchor:focusAnchor;
+ const selected=target||(savedAnchor?article.querySelector<HTMLElement>('[id="'+CSS.escape(savedAnchor)+'"]'):null);
+ if(selected){
+  let parent=selected.parentElement;
+  while(parent&&parent!==article){if(parent instanceof HTMLDetailsElement)parent.open=true;parent=parent.parentElement}
+ }
+ if(target)scroller.scrollTop+=target.getBoundingClientRect().top-scroller.getBoundingClientRect().top-32;
  else scroller.scrollTop=position??(anchor?0:positions[id]||0);
- const selected=target||(focusAnchor?article.querySelector<HTMLElement>('[id="'+CSS.escape(focusAnchor)+'"]'):null);
  explicitHeading=headings.find(heading=>heading===selected||Boolean(selected&&heading.contains(selected)));
  if(target&&explicitHeading)revealHeading(explicitHeading);
  requestAnimationFrame(()=>{if(operation!==generation)return;restoring=false;markOutline();updateBackToTop();savePosition();prefetchChildren(id);globalNavigation?.align();void globalNavigation?.recordFocus(location.hash)});syncNav();
 }
-function navigate(id:string,anchor='',options:{scroll?:number}={}){
- if(!docs.has(id))return;savePosition();const url=routeURL(id,anchor);if(location.hash!==url)history.pushState({doc:id},'',url);
- void mount(id,anchor,options.scroll);closeMobile();closeMenu();article.focus({preventScroll:true});
+function navigate(id:string,anchor='',options:{scroll?:number;clearSearch?:boolean}={}){
+ if(!docs.has(id))return;
+ savePosition();const url=routeURL(id,anchor),before=view();
+ if(options.clearSearch){search.value='';renderNav()}
+ const routeChanged=location.hash!==url;
+ const moved=options.scroll!==undefined&&options.scroll!==before.scroll;
+ const jump=anchor&&before.selectedAnchor!==anchor;
+ closeMobile();closeMenu();
+ if(routeChanged||moved||jump||before.query!==search.value||before.drawer){
+  history.pushState({...view(),doc:id,scroll:options.scroll,selectedAnchor:anchor||undefined},'',url);
+ }
+ void mount(id,anchor,options.scroll);article.focus({preventScroll:true});
+}
+function restoreView(state:View){
+ restoreTree(state.tree);
+ pendingOutline=state.outlineTop;search.value=state.query;
+ outlineCollapsed=state.outlineCollapsed;
+ document.body.classList.toggle('sidebar-collapsed',state.sidebarCollapsed);
+ document.body.classList.toggle('outline-collapsed',state.doc===home||outlineCollapsed);
+ closeMobile();
+ if(state.drawer==='sidebar'&&mobile())openNavDrawer();
+ else if(state.drawer==='outline'&&compactOutline())openOutlineDrawer();
+ renderNav();restoreOffsets();
 }
 function routeFromHistory(){
- if(!payload)return;if(routeFrame!==undefined)cancelAnimationFrame(routeFrame);
- routeFrame=requestAnimationFrame(()=>{const {id,anchor}=readRoute();const position=historyOffset(id,anchor,history.state);void mount(id,position==null?anchor:'',position);closeMobile()});
+ if(!payload||!ready)return;
+ clearTimeout(scrollTimer);restoring=true;
+ const {id,anchor}=readRoute(),state=history.state as View|null;
+ const managed=state?.doc===id&&state.tree;
+ if(managed){
+  for(const edit of trail.traverse(state.cursor))applyLabelChange(edit);
+  restoreView(state);
+ }else closeMobile();
+ const position=managed?state.scroll:historyOffset(id,anchor,state||undefined);
+ void mount(id,position==null?anchor:'',position,Boolean(managed));
 }
 function closeMenu(){ $('reader-menu').hidden=true;$('more-actions').setAttribute('aria-expanded','false') }
 function showSearch(){
@@ -339,7 +493,13 @@ function renderSearch():boolean{
   if(!searchController)buildSearchIndex();return true;
  }
  $('wiki-nav').removeAttribute('aria-busy');
- const {terms,total,matches}=searchDocuments(searchIndex,search.value);
+ const filtered=labels.filter.name!=='all'&&selected.size;
+ const index=filtered?searchIndex.filter(entry=>{
+  if(!entry.assetId)return selected.has(entry.id);
+  const attachment=navNodes.get(entry.assetId)?.pageId;
+  return !!attachment&&selected.has(attachment);
+ }):searchIndex;
+ const {terms,total,matches}=searchDocuments(index,search.value);
  $('search-status').hidden=false;
  $('search-status').textContent=total?`找到 ${total} 条结果${total>60?'，显示前 60 条':''}`:'没有匹配文档，可尝试更短的关键词';
  $('wiki-nav').innerHTML=matches.map(page=>{
@@ -374,13 +534,24 @@ async function start(value:Payload){
  searchController?.abort();searchController=undefined;searchIndex=undefined;
  const tree=buildDocumentTree(value.config,value.pages);
  ({roots,docs,navNodes,pageNodes}=tree);
- $('doc-count').textContent=tree.count+(value.config.mode==='documents'?' 篇文档':' 篇项目文档');
- app.hidden=false;
+ ids=[...docs.keys()].filter(id=>id!==home||!docs.get(id)?.generated);
+ store=labelStore(runtime,value,ids,notice);
+ await refreshLabels();
+ if(labels.filter.name!=='all'&&!ids.some(id=>matches(markOf(labels,id),labels.filter.name))){
+  const edit=makeEdit(labels,ids,{filter:'all'});if(edit)applyLabelChange(edit);
+ }
+ app.hidden=false;ready=true;
+ window.addEventListener('pageshow',event=>{if(event.persisted)void refreshLabels()});
+ window.addEventListener('focus',()=>void refreshLabels());
+ document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')void refreshLabels()});
+ window.addEventListener('storage',event=>{if(!runtime&&event.key?.endsWith(':labels-v1'))void refreshLabels()});
  let initial=readRoute();if(!location.hash.startsWith('#/')&&!location.hash.startsWith('#doc=')&&saved.lastDoc&&docs.has(saved.lastDoc))initial={id:saved.lastDoc,anchor:''};
  const {refreshTree,...state}=history.state||{};
- const preserveTree=state.doc===initial.id&&Array.isArray(refreshTree);
- if(preserveTree)for(const id of refreshTree)if(typeof id==='string'&&navNodes.has(id))expanded.add(id);
- history.replaceState(state,'',routeURL(initial.id,initial.anchor));const initialScroll=initialOffset(initial.id,initial.anchor,state);
+ const savedView=state.doc===initial.id&&state.tree;
+ const preserveTree=Boolean(savedView||state.doc===initial.id&&Array.isArray(refreshTree));
+ if(savedView)restoreView(state);
+ else if(preserveTree)for(const id of refreshTree)if(typeof id==='string'&&navNodes.has(id))expanded.add(id);
+ history.replaceState(state,'',routeURL(initial.id,initial.anchor));const initialScroll=savedView?state.scroll:initialOffset(initial.id,initial.anchor,state);
  await mount(initial.id,initialScroll==null?initial.anchor:'',initialScroll,preserveTree);loading.hidden=true;app.inert=false;app.removeAttribute('aria-busy');
 }
 document.addEventListener('click',event=>{
@@ -391,20 +562,26 @@ document.addEventListener('click',event=>{
   event.preventDefault();
   let id;try{id=decodeURIComponent(folder.getAttribute('href')!.slice(folderLinkPrefix.length))}catch{return}
   const toggle=$('wiki-nav').querySelector<HTMLButtonElement>('[data-toggle="'+CSS.escape(id)+'"]');if(!toggle)return;
-  if(mobile())openNavDrawer();else setPanel('sidebar',false);
-  toggle.click();toggle.focus();return;
+  step(()=>{
+   if(mobile())openNavDrawer();else setPanel('sidebar',false);
+   toggleBranch(toggle);toggle.focus();
+  });return;
  }
  const link=target.closest<HTMLAnchorElement>('a[href^="#/"]');if(!link)return;
  event.preventDefault();const parts=link.getAttribute('href')!.slice(2).split('/');let id='',anchor='';try{id=decodeURIComponent(parts[0]);anchor=decodeURIComponent(parts.slice(1).join('/'))}catch{return}
  navigate(id,anchor,{scroll:link.classList.contains('outline-title')||link.classList.contains('search-result')?0:undefined});
 });
 $('wiki-nav').addEventListener('click',event=>{
- const toggle=(event.target as Element).closest<HTMLButtonElement>('[data-toggle]');if(!toggle)return;const id=toggle.dataset.toggle!,node=navNodes.get(id);if(!node)return;
+ const toggle=(event.target as Element).closest<HTMLButtonElement>('[data-toggle]');
+ if(toggle)step(()=>toggleBranch(toggle));
+});
+function toggleBranch(toggle:HTMLButtonElement){
+ const id=toggle.dataset.toggle!,node=navNodes.get(id);if(!node)return;
  expanded.has(id)?expanded.delete(id):expanded.add(id);const open=expanded.has(id);toggle.setAttribute('aria-expanded',String(open));
  if(!toggle.classList.contains('folder-link'))toggle.setAttribute('aria-label',(open?'收起':'展开')+node.title+'的子文档');
  toggle.closest('.tree-item')!.querySelector<HTMLElement>('.tree-children')!.hidden=!open;if(open&&mountedDoc===activeDoc)prefetch?.plan(prefetchPages(node.children));
  syncCollapseTree();
-});
+}
 function hintedPage(target:EventTarget|null){
  if(!mountedDoc||mountedDoc!==activeDoc)return undefined;
  const link=target instanceof Element?target.closest<HTMLAnchorElement>('a[href^="#/"]'):null;if(!link)return undefined;
@@ -414,16 +591,33 @@ document.addEventListener('pointerover',event=>{const page=hintedPage(event.targ
 document.addEventListener('pointerout',()=>clearTimeout(hoverTimer));
 document.addEventListener('focusin',event=>{const page=hintedPage(event.target);if(page)prefetch?.hint(page)});
 $('collapse-tree').onclick=()=>{
- const action=treeBulkAction(roots,expanded);if(!action||search.value.trim())return;
- applyTreeBulkAction(action,navNodes.values(),expanded);renderNav();persist();
+ const action=treeBulkAction(shown,expanded);if(!action||search.value.trim())return;
+ step(()=>{
+  if(labels.filter.name==='all')applyTreeBulkAction(action,navNodes.values(),expanded);
+  else changeFilteredBranches(action,shown,expanded);
+  renderNav();persist();
+ });
 };
-$('locate-document').onclick=locateCurrentDocument;
-$('go-home').onclick=()=>{search.value='';renderNav();navigate(home,'',{scroll:0})};
+$('locate-document').onclick=()=>{
+ const reset=activeDoc&&!selected.has(activeDoc)&&labels.filter.name!=='all';
+ step(locateCurrentDocument,reset?makeEdit(labels,ids,{filter:'all'}):undefined);
+};
+$('go-home').onclick=()=>navigate(home,'',{scroll:0,clearSearch:true});
 scroller.addEventListener('scroll',()=>{markOutline();clearTimeout(scrollTimer);scrollTimer=window.setTimeout(savePosition,160)},{passive:true});
 for(const type of ['wheel','touchmove','docpro:scrollintent'])scroller.addEventListener(type,releaseHeading,{passive:true});
 scroller.addEventListener('keydown',event=>{if(['ArrowUp','ArrowDown','PageUp','PageDown','Home','End',' '].includes(event.key)&&!(event.target as Element).closest('input,textarea,select,button,[contenteditable="true"]'))releaseHeading()});
-$('back-to-top').addEventListener('click',releaseHeading);
-window.addEventListener('pagehide',savePosition);window.addEventListener('popstate',routeFromHistory);window.addEventListener('hashchange',routeFromHistory);
+$('back-to-top').addEventListener('click',()=>{
+ if(!restoring&&scroller.scrollTop>0){
+  savePosition();releaseHeading();
+  history.pushState({...view(),scroll:0},'',location.href);
+ }
+},true);
+let paneTimer=0;
+for(const pane of [$('wiki-nav'),$('outline-nav')])pane.addEventListener('scroll',()=>{
+ if(pane===wikiNav)treeScroll.read(pane.scrollTop);
+ clearTimeout(paneTimer);paneTimer=window.setTimeout(rememberView,120);
+},{passive:true});
+window.addEventListener('pagehide',savePosition);window.addEventListener('popstate',routeFromHistory);
 $('collapse-sidebar').onclick=()=>{if(mobile())closeMobile();else setPanel('sidebar',true);$('show-sidebar').focus()};
 function openNavDrawer(){closeMobile();document.body.classList.add('nav-open');$('mobile-backdrop').hidden=false;workspace.inert=true;syncPanels()}
 $('show-sidebar').onclick=()=>{if(mobile())openNavDrawer();else setPanel('sidebar',false);$('collapse-sidebar').focus()};
@@ -442,6 +636,10 @@ function openOutlineDrawer(){
 }
 $('show-outline').onclick=()=>{if(compactOutline())openOutlineDrawer();else {setPanel('outline',false);$('hide-outline').focus()}};
 $('mobile-toc').onclick=openOutlineDrawer;$('mobile-backdrop').onclick=closeMobile;
+for(const id of ['collapse-sidebar','show-sidebar','hide-outline','show-outline','mobile-toc','mobile-backdrop']){
+ const control=$(id),run=control.onclick!;
+ control.onclick=event=>step(()=>run.call(control,event));
+}
 bindDirectoryPreview('sidebar',$('show-sidebar'),$('sidebar'),mobile);
 bindDirectoryPreview('outline',$('show-outline'),$('outline'),compactOutline);
 for(const breakpoint of ['(max-width: 760px)','(max-width: 1000px)'])matchMedia(breakpoint).addEventListener('change',()=>{clearDirectoryPreview();if(document.body.classList.contains('nav-open')||document.body.classList.contains('outline-open')){closeMobile();article.focus({preventScroll:true})}syncPanels()});
@@ -457,7 +655,7 @@ bindHoverMenu(moreButton,moreMenu,()=>!moreMenu.hidden,openMoreMenu,closeMenu);
 window.addEventListener('resize',closeMenu);
 document.addEventListener('click',event=>{if(!(event.target as Element).closest('#reader-menu,#more-actions'))closeMenu()});
 $('download-markdown').onclick=closeMenu;
-search.oninput=()=>renderNav();
+search.oninput=()=>{renderNav();rememberView()};
 $('close-image').onclick=()=>$<HTMLDialogElement>('image-viewer').close();
 $('image-viewer').addEventListener('click',event=>{if(event.target===$('image-viewer'))$<HTMLDialogElement>('image-viewer').close()});
 $('image-viewer').addEventListener('close',()=>{$('viewer-image').removeAttribute('src');$<HTMLImageElement>('viewer-image').alt='';$('viewer-caption').textContent=''});
@@ -465,8 +663,8 @@ article.addEventListener('click',event=>{const image=(event.target as Element).c
 scroller.addEventListener('dblclick',recenterOutline);
 article.addEventListener('keydown',event=>{if(event.target instanceof HTMLImageElement&&['Enter',' '].includes(event.key)){event.preventDefault();showImage(event.target)}});
 document.addEventListener('keydown',event=>{
- if(event.key==='Escape'&&!document.querySelector('dialog[open]')){if(document.activeElement===search&&search.value){event.preventDefault();search.value='';renderNav();return}closeMenu();closeMobile()}
- if((event.metaKey||event.ctrlKey)&&event.key.toLowerCase()==='k'&&!app.hidden&&loading.hidden&&!document.querySelector('dialog[open]')){event.preventDefault();showSearch()}
+ if(event.key==='Escape'&&!document.querySelector('dialog[open]')){if(document.activeElement===search&&search.value){event.preventDefault();step(()=>{search.value='';renderNav()});return}closeMenu();step(closeMobile)}
+ if((event.metaKey||event.ctrlKey)&&event.key.toLowerCase()==='k'&&!app.hidden&&loading.hidden&&!document.querySelector('dialog[open]')){event.preventDefault();step(showSearch)}
 });
 if(saved.sidebarCollapsed)setPanel('sidebar',true);if(saved.outlineCollapsed)setPanel('outline',true);
 if(runtime)globalNavigation=initGlobalNavigation(runtime,async()=>{

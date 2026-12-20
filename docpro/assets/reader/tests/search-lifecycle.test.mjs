@@ -13,7 +13,7 @@ function fixture(){
  const pending=[],queries=[],controllers=[],search={value:''};
  const status={hidden:true,textContent:''};
  const nav={innerHTML:'',attributes:new Map(),replaceChildren(){this.innerHTML=''},setAttribute(key,value){this.attributes.set(key,value)},removeAttribute(key){this.attributes.delete(key)}};
- const context={AbortController:class extends AbortController{constructor(){super();controllers.push(this)}},search,payload:{},docs:new Map(),pageNodes:new Map(),$:id=>id==='wiki-nav'?nav:status,
+ const context={AbortController:class extends AbortController{constructor(){super();controllers.push(this)}},search,payload:{},labels:{filter:{name:"all"}},docs:new Map(),pageNodes:new Map(),$:id=>id==='wiki-nav'?nav:status,
   pageStore:{loadSearch:()=>new Promise((resolve,reject)=>pending.push({signal:controllers.at(-1).signal,resolve,reject}))},
   createTextSearchIndex:sources=>sources,
   searchDocuments:(_index,query)=>{queries.push(query);return {terms:[],total:0,matches:[]}},

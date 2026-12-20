@@ -164,6 +164,25 @@ class PreviewServerTests(unittest.TestCase):
                 self.assertEqual(status, 403)
         self.assertEqual(self.registry.path.read_bytes(), before)
 
+    def test_labels_use_authenticated_local_writes_and_hide_private_state(self):
+        url = '/api/projects/template-software/labels'
+        doc = 'content/说明.md'
+        mark = dict(read=True, star=True, color='blue', rev='a' * 32)
+        body = dict(document=doc, mark=dict(expect='', next=mark))
+        before = self.registry.path.read_bytes()
+        self.assertEqual(self.request(url, 'POST', body, authorized=False)[0], 403)
+        self.assertEqual(self.request(url, 'POST', body, {'Origin': 'https://other.example'})[0], 403)
+        self.assertEqual(self.request(url, 'POST', dict(body, document='content/secret.md'))[0], 409)
+        self.assertEqual(self.registry.path.read_bytes(), before)
+        self.assertEqual(self.request(url, 'POST', body)[0], 200)
+        self.assertEqual(self.request(url, 'POST', body)[0], 409)
+        result = json.loads(self.request(url, 'POST', {'inspect': doc})[2])
+        self.assertEqual(result['mark'], mark)
+        for path in ['/api/registry', '/p/template-software/', '/p/template-software/content.js']:
+            data = self.request(path)[2]
+            self.assertNotIn(b'documentLabels', data)
+            self.assertNotIn(mark['rev'].encode(), data)
+
     def test_shared_directory_cannot_be_repointed_to_private_cache(self):
         self.manifest['sharedDir'] = '.docpro'
         (self.cache / 'projects.json').write_text(json.dumps(self.manifest), encoding='utf-8')

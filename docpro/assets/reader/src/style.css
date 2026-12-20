@@ -1,5 +1,6 @@
 @import './reader-baseline.css';
 @import './global-navigation.css';
+@import './document-labels.css';
 
 /* 加载状态与动效偏好。 */
 .loading-screen { position: fixed; z-index: 151; inset: 0; display: grid; place-items: center; background: var(--reader-surface); }
