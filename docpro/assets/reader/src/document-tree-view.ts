@@ -3,6 +3,13 @@ import type {Payload} from './types';
 import {rootIcon} from './icons.ts';
 import {escape,routeURL} from './html.ts';
 
+export function mediaGlyph(node?:NavNode){
+ const kind=node?.mediaIcon;
+ if(!kind)return '';
+ const label=kind==='video'?'视频笔记':'图片或文字笔记';
+ return `<span class="doc-icon" data-media="${kind}" role="img" aria-label="${label}" style="vertical-align:middle">${rootIcon(kind)}</span>`;
+}
+
 export function renderDocumentTree(roots:readonly NavNode[],expanded:ReadonlySet<string>,
                                     projectMark?:string,icons?:Payload['icons']){
  const row=(node:NavNode):{html:string;files:number}=>{
@@ -12,7 +19,7 @@ export function renderDocumentTree(roots:readonly NavNode[],expanded:ReadonlySet
   const toggleAttrs=`data-toggle="${id}" aria-expanded="${open}"`;
   const chevron='<svg aria-hidden="true"><use href="#i-chevron"/></svg>';
   const glyph=folder?(node.depth===0&&node.icon?node.icon:'folder'):'document';
-  const icon=`<span class="doc-icon" aria-hidden="true">${rootIcon(glyph,projectMark,icons)}</span>`;
+  const icon=mediaGlyph(node)||`<span class="doc-icon" aria-hidden="true">${rootIcon(glyph,projectMark,icons)}</span>`;
   const count=folder||node.children.length>0?files:undefined;
   const description=count===undefined?'':` aria-description="${count} 个文件"`;
   const label=`${icon}<span class="doc-label">${title}</span>${count===undefined?'':`<span class="doc-count" aria-hidden="true">${count}</span>`}`;

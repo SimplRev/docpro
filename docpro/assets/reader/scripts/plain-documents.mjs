@@ -18,6 +18,34 @@ export function documentIgnore(value=[]){
   return entry;
  }))];
 }
+// Only an explicit project opt-in may request source inspection.
+async function noteIcons(files,tree,id){
+ const key='src/docpro-icons.json',file=files.get(key);
+ if(!file)return;
+ let config;
+ try{config=JSON.parse(await fs.readFile(file,'utf8'))}catch{return}
+ if(config?.project!==id||config?.icons!=='douyin-source')return;
+ files.delete(key);
+ async function visit(nodes){
+  for(const node of nodes){
+   if(node.kind==='folder'){await visit(node.children);continue}
+   if(!markdownFile(node.id))continue;
+   const handle=await fs.open(files.get(node.id),'r');
+   try{
+    const buffer=Buffer.alloc(8192);
+    const {bytesRead}=await handle.read(buffer,0,buffer.length,0);
+    const lines=buffer.subarray(0,bytesRead).toString('utf8').split(/\r?\n/);
+    if(bytesRead===buffer.length)lines.pop();
+    const [first='',second='']=lines.map(s=>s.trim()).filter(Boolean);
+    const source=first.startsWith('# ')?second:first;
+    const links=[...source.matchAll(/https:\/\/www\.douyin\.com\/(video|note|article)\/\d{15,22}(?=[\s)?#\]>]|$)/g)];
+    node.mediaIcon=source.startsWith('>')&&links.length&&links.every(m=>m[1]==='video')?'video':'image';
+   }finally{await handle.close()}
+  }
+ }
+ await visit(tree);
+}
+
 export async function plainDocuments(directory,{id,title,ignore=[],metadataOnly=false}={}){
  directory=await fs.realpath(directory);
  ignore=documentIgnore(ignore);
@@ -64,7 +92,7 @@ export async function plainDocuments(directory,{id,title,ignore=[],metadataOnly=
   return nodes;
  }
  function listing(name,nodes){return `# ${label(name)}\n\n`+nodes.map(n=>`- [${label(n.title)}](${n.kind==='folder'?'#docpro-folder='+encodeURIComponent(n.id):href(n.pageId)})`).join('\n')+'\n'}
- const tree=await visit(directory);page(home,title,listing(title,tree),true);
+ const tree=await visit(directory);await noteIcons(files,tree,id);page(home,title,listing(title,tree),true);
  aliases['']=home;
  const documentIds=new Set(docs.map(d=>d.id));
  const config={schemaVersion:1,mode:'documents',ignore,project:{id,title,logo:''},home,sections:[],documents,tree,

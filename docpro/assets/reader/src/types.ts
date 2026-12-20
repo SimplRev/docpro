@@ -3,7 +3,7 @@ export interface HeadingRule extends PrefixRule {title:string}
 export interface DocumentRole {order:number;nav:PrefixRule;displayTitle?:string;updated?:string;parent?:string;icon?:RootIcon}
 import type {RootIcon} from './icons';
 export type {RootIcon} from './icons';
-export interface DirectoryNode {id:string;title:string;kind:'folder'|'document';pageId?:string;children:DirectoryNode[]}
+export interface DirectoryNode {mediaIcon?:"video"|"image";id:string;title:string;kind:'folder'|'document';pageId?:string;children:DirectoryNode[]}
 export interface SectionConfig {id:string;title:string;icon:RootIcon;landing:string;showChildrenAtRoot?:boolean}
 export interface DocConfig {
  schemaVersion:1;

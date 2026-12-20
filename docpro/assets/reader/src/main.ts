@@ -2,7 +2,7 @@ import './style.css';
 import type {Page,Payload} from './types';
 import {renderMarkdown,escape} from './render';
 import {buildDocumentTree,type NavNode} from './document-tree';
-import {renderDocumentTree} from './document-tree-view';
+import {renderDocumentTree,mediaGlyph} from './document-tree-view';
 import {routeURL} from './html';
 import {headingRole} from './document-structure';
 import {prefixedTitle,headingPrefixes,stripTitlePrefix} from './numbering';
@@ -277,6 +277,24 @@ async function mount(id:string,anchor='',position?:number,preserveTree=false){
   // 站内文档切换不加载新网页，复用阅读位置识别已读，不另建历史。
   for(const link of body.querySelectorAll<HTMLAnchorElement>('a[href^="#/"]')){
    const [target,section]=link.getAttribute('href')!.slice(2).split('/');
+  if(rawDocument&&pageNodes.get(id)?.mediaIcon){
+   const heading=body.querySelector<HTMLElement>(':scope > h1:first-child');
+   if(heading){
+    Object.assign(heading.style,{whiteSpace:'pre-wrap',overflowWrap:'anywhere',maxHeight:'none',overflow:'visible'});
+    // The text block stays byte-for-byte copyable. Only the repeated title prefix is visually suppressed.
+    if(/^# [^\n]+\n\n> \[抖音原帖\][^\n]*\n\n`{3,}text vinote-caption\n/.test(markdown)){
+     const code=body.querySelector<HTMLElement>(':scope > blockquote + .code-block pre code.language-text');
+     const text=code?.textContent||'',title=heading.textContent||'';
+     if(code&&title&&text.trimStart().startsWith(title)){
+      const end=text.indexOf(title)+title.length, prefix=document.createElement('span');
+      prefix.hidden=true;prefix.textContent=text.slice(0,end);
+      code.replaceChildren(prefix,text.slice(end));
+      if(!text.slice(end).trim())code.parentElement!.hidden=true;
+      else Object.assign(code.style,{whiteSpace:'pre-wrap',overflowWrap:'anywhere'});
+     }
+    }
+   }
+  }
    try{if(!section&&Object.hasOwn(positions,decodeURIComponent(target)))link.classList.add('reader-link-read')}catch{}
   }
   article.querySelectorAll<HTMLImageElement>('img').forEach(img=>{img.tabIndex=0;img.setAttribute('role','button');img.setAttribute('aria-label',(img.alt||'图片')+'，点击放大')});
@@ -342,7 +360,7 @@ function renderSearch():boolean{
  $('wiki-nav').innerHTML=matches.map(page=>{
   const asset=page.assetId?payload!.assets[page.assetId]:undefined;
   const href=asset?.url?new URL(asset.url,document.baseURI).href+'#page='+page.page:routeURL(page.id);
-  return `<a class="search-result" href="${escape(href)}" ${page.assetId?'target="_blank" rel="noopener noreferrer"':`data-doc="${escape(page.id)}"`}><span class="search-result-title">${highlightMatches(page.title,terms)}</span>${page.breadcrumb?`<span class="search-result-path">${escape(page.breadcrumb)}</span>`:''}<span class="search-result-snippet">${highlightMatches(searchSnippet(page.text,terms),terms)}</span></a>`;
+  return `<a class="search-result" href="${escape(href)}" ${page.assetId?'target="_blank" rel="noopener noreferrer"':`data-doc="${escape(page.id)}"`}><span class="search-result-title">${mediaGlyph(pageNodes.get(page.id))}${highlightMatches(page.title,terms)}</span>${page.breadcrumb?`<span class="search-result-path">${escape(page.breadcrumb)}</span>`:''}<span class="search-result-snippet">${highlightMatches(searchSnippet(page.text,terms),terms)}</span></a>`;
  }).join('');
  return true;
 }

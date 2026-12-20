@@ -9,6 +9,7 @@ export interface NavNode {
  title:string;
  pageId?:string;
  icon?:RootIcon;
+ mediaIcon?:DirectoryNode["mediaIcon"];
  parent?:NavNode;
  children:NavNode[];
  depth:number;
@@ -36,6 +37,7 @@ export function buildDocumentTree(config:DocConfig,pages:readonly Page[]){
  if(config.mode==='documents'){
   function visit(entry:DirectoryNode,parent?:NavNode):NavNode{
    const node=add(entry.kind,entry.id,entry.title,parent,entry.pageId);
+   if(entry.kind==='document'&&(entry.mediaIcon==='video'||entry.mediaIcon==='image'))node.mediaIcon=entry.mediaIcon;
    for(const child of entry.children)visit(child,node);
    return node;
   }
