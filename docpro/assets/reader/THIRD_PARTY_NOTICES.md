@@ -7,6 +7,7 @@
 | 组件 | 许可 |
 |---|---|
 | markdown-it、markdown-it-footnote、Mermaid、Markmap、Vite、vite-plugin-singlefile | MIT |
+| [Pele 1.13.0](https://github.com/obsidianmd/pele)（Mermaid 图表的默认渲染器） | MIT © 2026 kepano，完整声明随包保留于 `licenses/pele.txt` |
 | markdown-it-task-lists | ISC |
 | [markdown-it-mark](https://github.com/markdown-it/markdown-it-mark) 4.0.0（`==高亮==`） | MIT |
 | highlight.js | BSD-3-Clause |

@@ -76,10 +76,9 @@ export async function renderMarkdown(container:HTMLElement,source:string,onLink:
   const code=pre.textContent||'',kind=pre.dataset.diagram,frame=pre.closest<HTMLElement>('.diagram-frame')!;
   try{
    if(kind==='mermaid'){
-    const {default:mermaid}=await import('mermaid');if(!isCurrent())return;
-    mermaid.initialize({startOnLoad:false,securityLevel:'strict',theme:'neutral',fontFamily:'system-ui, sans-serif'});
-    const result=await mermaid.render(`docpro-diagram-${++diagramId}`,code);
-    if(!isCurrent())return;
+    const {renderMermaid}=await import('./mermaid');if(!isCurrent())return;
+    const result=await renderMermaid(code,`docpro-diagram-${++diagramId}`,isCurrent);
+    if(!result||!isCurrent())return;
     const canvas=document.createElement('div');canvas.className='diagram-canvas';canvas.innerHTML=result.svg;pre.replaceWith(canvas);result.bindFunctions?.(canvas);
    }else{
     const [{parse},{Markmap},{cardsTheme,classicTheme,treeLayout}]=await Promise.all([import('@markmap/parse'),import('@markmap/view'),import('@markmap/render')]);if(!isCurrent())return;

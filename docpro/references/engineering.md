@@ -217,6 +217,8 @@ python3 scripts/document_labels.py --project sample --document 'content/指南/�
 
 ### 阅读兼容
 
+- **Mermaid 图表**　保留原有 `mermaid` 代码块、方向和文字。阅读器按需调用 [Pele](https://pele.run/) 1.13.0，以系统字体绘制浅色图形，布局和连线沿用 [Orca 的渲染设置](https://github.com/stablyai/orca/blob/v1.4.316/src/shared/document-preview/mermaid-diagram.ts)。点击图表工具栏的“全屏”可放大。同页不同图可以独立显示。图内 `$$…$$` 公式用本地 KaTeX 排版，Pele 禁止加载外部图片。仅遇到不支持的图种或语法错误才用原 Mermaid.js 严格模式重试。无法解析或超过上限（十万字符、流程图五百条边）时显示源码。历史离线包需重新导出才能看到新版。
+
 - **焦点与目录**：跨项目只展开焦点文档的祖先；清空焦点回到首页并收起整棵树。目录展开不随阅读历史保存，重选当前项目刷新原文并保留本页展开状态。
 
 - **媒体**：图片、视频、音频接近视口后加载；浏览器直接访问原文件，本机服务支持 HTTP Range（按字节范围读取），可拖动视频进度。文件下载保留原名；PDF等附件在新标签打开。

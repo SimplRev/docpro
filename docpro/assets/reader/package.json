@@ -25,7 +25,8 @@
     "markdown-it-task-lists": "2.1.1",
     "mermaid": "12.3.0",
     "micromark": "4.0.3",
-    "pdfjs-dist": "6.5.438"
+    "pdfjs-dist": "6.5.438",
+    "pele": "1.13.0"
   },
   "devDependencies": {
     "@types/markdown-it": "14.2.0",
