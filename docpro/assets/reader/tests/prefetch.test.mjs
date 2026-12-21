@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createPrefetcher,directPageIds,prefetchAllowed} from '../src/prefetch.ts';
 const tick=()=>new Promise(resolve=>setImmediate(resolve));
-function fixture(t){
+function fixture(t,onCached){
  const globals=['document','navigator','requestIdleCallback','cancelIdleCallback'];
  const original=new Map(globals.map(key=>[key,Object.getOwnPropertyDescriptor(globalThis,key)]));
  const callbacks=new Map(),events=new Map(),calls=[],pending=[],cached=new Set();let counter=0;
@@ -11,7 +11,7 @@ function fixture(t){
  const values={document,navigator,requestIdleCallback:fn=>{const id=++counter;callbacks.set(id,fn);return id},cancelIdleCallback:id=>callbacks.delete(id)};
  for(const [key,value] of Object.entries(values))Object.defineProperty(globalThis,key,{value,configurable:true,writable:true});
  const store={has:id=>cached.has(id),load:id=>{calls.push(id);return new Promise((resolve,reject)=>pending.push({id,resolve:value=>{cached.add(id);resolve(value)},reject}))}};
- const prefetch=createPrefetcher(store);
+ const prefetch=createPrefetcher(store,onCached);
  t.after(()=>{prefetch.dispose();for(const key of globals){const descriptor=original.get(key);if(descriptor)Object.defineProperty(globalThis,key,descriptor);else delete globalThis[key]}});
  return {prefetch,store,document,navigator,events,calls,pending,cached,callbacks,idle(){const first=callbacks.entries().next().value;if(first){callbacks.delete(first[0]);first[1]()}}};
 }
@@ -51,4 +51,20 @@ test('隐藏、省流或2g时禁后台；回到可见继续未完成队列',asyn
 test('后台失败不阻止后续页面；再次明确打开可重试',async t=>{
  const f=fixture(t);f.prefetch.plan(pages(2));f.idle();f.pending[0].reject(Error('offline'));await tick();f.idle();assert.deepEqual(f.calls,['p0','p1']);
  f.pending[1].resolve('body');await tick();f.prefetch.plan([{id:'p0',bytes:100}]);f.idle();assert.deepEqual(f.calls,['p0','p1','p0']);
+});
+test('预览等待在途正文，预取通知只来自成功写入的那一页',async t=>{
+ const ready=[],f=fixture(t,id=>ready.push([id,f.store.has(id)]));
+ const [a,b]=pages(2);
+ f.prefetch.plan([a,b]);f.idle();f.prefetch.hint(a);f.prefetch.hint(a);
+ assert.deepEqual(ready,[]);assert.deepEqual(f.calls,['p0']);
+ f.pending[0].resolve('body');await tick();f.idle();
+ assert.deepEqual(f.calls,['p0','p1']);assert.deepEqual(ready,[['p0',true]]);
+ f.pending[1].reject(Error('offline'));await tick();
+ assert.deepEqual(ready,[['p0',true]]);
+});
+test('切换项目后旧队列不再唤起预览',async t=>{
+ const ready=[],f=fixture(t,id=>ready.push(id));
+ f.prefetch.plan(pages(2));f.idle();f.prefetch.dispose();
+ f.pending[0].resolve('late');await tick();f.idle();
+ assert.deepEqual(ready,[]);assert.deepEqual(f.calls,['p0']);
 });

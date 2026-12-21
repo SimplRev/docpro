@@ -100,3 +100,29 @@ export async function renderMarkdown(container:HTMLElement,source:string,onLink:
  }));
  return ()=>cleanups.forEach(fn=>fn());
 }
+
+// 惰性片段只用于节选，不绑定下载、图表、媒体或导航。
+export function previewMarkup(markdown:string):HTMLElement{
+ const fragment=DOMPurify.sanitize(md.render(markdown),{
+  RETURN_DOM_FRAGMENT:true,
+  ALLOWED_TAGS:['h1','h2','h3','h4','h5','h6','div','section','span','p','br','hr','em','strong','b','i','small','mark','s','del','ins','sup','sub','kbd','u','blockquote','pre','code','ul','ol','li','dl','dt','dd','table','thead','tbody','th','td','tr','tfoot','caption','img','video','audio','input','svg','path','line','math','semantics','annotation','mrow','mo','mn','mi','mtext','msup','msub','mfrac','msqrt','mspace','mover','munder','msubsup','mtable','mtr','mtd'],
+  ALLOWED_ATTR:['class','id','alt','style','start','colspan','rowspan','checked','width','height','viewBox','d','preserveAspectRatio','aria-hidden'],
+  ALLOW_DATA_ATTR:false,ALLOW_ARIA_ATTR:false,
+  FORBID_CONTENTS:['script','style','template','iframe','object','button','noscript']
+ });
+ // 保留 KaTeX 需要的排版长度，丢弃任意原文样式和加载入口。
+ for(const node of fragment.querySelectorAll<HTMLElement>('[style]')){
+  const safe:string[]=[];
+  if(node.closest('.katex')){
+   for(const property of node.style){
+    const value=node.style.getPropertyValue(property);
+    if(/^(?:height|width|top|margin-left|margin-right|vertical-align|min-width|padding-left|border-bottom-width)$/.test(property)&&/^-?[\d.]+(?:em|px|%)?$/.test(value))safe.push(property+':'+value);
+   }
+  }
+  node.removeAttribute('style');
+  if(safe.length)node.setAttribute('style',safe.join(';'));
+ }
+ const root=document.createElement('div');
+ root.append(fragment);
+ return root;
+}

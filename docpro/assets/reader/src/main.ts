@@ -1,6 +1,8 @@
 import {bindArticleFontSize} from './article-font-size';
 import {bookmarkRoute,initialOffset,historyOffset} from './bookmark';
 import './style.css';
+import {bindLinkPreview} from './link-preview';
+import {linkExcerpt} from './link-excerpt';
 import {applyEdit,changeFilteredBranches,initial,makeEdit,marked,markOf,matches,names,nextFilter,treeScrollPosition,visibleTree,type Edit,type Filter,type Label,type Labels} from './document-labels';
 import {labelStore} from './label-store';
 import {labelHistory} from './label-history';
@@ -9,8 +11,8 @@ import {renderMarkdown,escape} from './render';
 import {buildDocumentTree,type NavNode} from './document-tree';
 import {renderDocumentTree} from './document-tree-view';
 import {routeURL} from './html';
-import {headingRole} from './document-structure';
-import {prefixedTitle,headingPrefixes,stripTitlePrefix} from './numbering';
+import {stripTitlePrefix} from './numbering';
+import {assignHeadings} from './reader-headings';
 import {createTextSearchIndex,searchDocuments,searchSnippet,highlightMatches,type SearchEntry} from './search';
 import {bindBackToTop} from './back-to-top';
 import {bindPaneResizers,isSidebarDrawer} from './pane-resize';
@@ -47,7 +49,6 @@ let roots:NavNode[]=[],payload:Payload|undefined,current:Page|undefined,activeDo
 let searchIndex:SearchEntry[]|undefined,searchController:AbortController|undefined;
 let assetURL:ReturnType<typeof createAssetLoader>,projectMark:string|undefined;
 let pageStore:ReturnType<typeof createPageStore>,prefetch:ReturnType<typeof createPrefetcher>|undefined;
-let hoverTimer:ReturnType<typeof setTimeout>|undefined;
 let headings:HTMLElement[]=[],outlineLinks:HTMLAnchorElement[]=[],cleanup=()=>{},generation=0,restoring=false;
 let explicitHeading:HTMLElement|undefined,headingFeedback:Animation|undefined;
 let scrollTimer:number|undefined;
@@ -298,28 +299,7 @@ function setPanel(name:DirectoryPane,collapsed:boolean){
  syncPanels();persist();
 }
 function prepareHeadings(doc:Page){
- const used=new Map<string,number>();
- const selector=payload?.config.mode==='documents'?'h1:not(.document-title),h2,h3,h4,h5,h6':'h2,h3,h4,h5,h6';
- article.querySelectorAll<HTMLElement>(selector).forEach((heading,index)=>{
-  const slug=(heading.textContent||'').trim().toLowerCase().replace(/[^\p{L}\p{N}\s_-]/gu,'').replace(/\s+/g,'-')||'section-'+index;
-  const count=used.get(slug)||0;used.set(slug,count+1);heading.id ||= slug+(count?'-'+count:'');
- });
- if(payload?.config.mode==='documents')return;
- const bodyHeadings=[...article.querySelectorAll<HTMLElement>('h2,h3,h4,h5,h6')];
- // HTML与Markdown标题都以最终DOM为准，避免两类标题混排时展示规则错位。
- const prefixes=headingPrefixes(bodyHeadings.map(heading=>{
-  const title=heading.textContent||'';
-  return {level:Number(heading.tagName.slice(1)),title,rule:doc.sourceOnly||doc.id===home?{identity:true}:headingRole(title)};
- }));
- bodyHeadings.forEach((heading,index)=>{
-  // 先保存原始锚点，再插入编号；只移除旧编号文本，不拆散行内链接、代码与强调。
-  heading.id ||= 'body-heading-'+index;
-  const prefix=prefixes[index];if(!prefix)return;
-  const original=heading.textContent||'',stripped=stripTitlePrefix(original),title=stripped.trim();let remove=original.length-stripped.length;
-  const walker=document.createTreeWalker(heading,NodeFilter.SHOW_TEXT);
-  while(remove>0){const text=walker.nextNode();if(!text)break;const count=Math.min(remove,text.textContent?.length||0);text.textContent=(text.textContent||'').slice(count);remove-=count}
-  const display=prefixedTitle(original,prefix,true);heading.prepend(document.createTextNode(display.slice(0,display.length-title.length)));
- });
+ assignHeadings(article,doc,home,payload?.config.mode==='documents');
 }
 function buildOutline(doc:Page){
  headings=[...article.querySelectorAll<HTMLElement>('.document-title,h1[id]:not(.document-title),h2[id],h3[id],h4[id],h5[id],h6[id]')];
@@ -371,7 +351,7 @@ async function mount(id:string,anchor='',position?:number,preserveTree=false){
  const doc=docs.get(id);if(!doc||!payload)return;
  restoring=true;explicitHeading=undefined;headingFeedback?.cancel();
  for(const pane of [scroller,$('outline-nav'),wikiNav])pane.dispatchEvent(new Event('docpro:navigate'));
- const operation=++generation;prefetch?.reset();clearTimeout(hoverTimer);
+ const operation=++generation;prefetch?.reset();
  if(activeDoc!==id||mountedDoc!==id){
   activeDoc=id;current=doc;mountedDoc=undefined;cleanup();cleanup=()=>{};clearDownload();headings=[];outlineLinks=[];$('outline-nav').replaceChildren();delete article.dataset.page;
   if(!preserveTree){let parent=pageNodes.get(id)?.parent;while(parent){expanded.add(parent.id);parent=parent.parent}}
@@ -469,15 +449,18 @@ function showSearch(){
  if(!payload||document.querySelector('dialog[open]'))return;
  closeMenu();if(mobile())openNavDrawer();else setPanel('sidebar',false);search.focus();search.select();
 }
+function documentTrail(page:Page){
+  const path:string[]=[];let node=pageNodes.get(page.id)?.parent;
+  while(node){path.unshift(node.title);node=node.parent}
+  return page.sourceOnly?['来源资料']:path;
+}
 function buildSearchIndex(){
  const controller=new AbortController();searchController=controller;
  void pageStore.loadSearch().then(texts=>{
   if(searchController!==controller||controller.signal.aborted)return;
   const contents=new Map(texts.map(entry=>[entry.id,entry.text]));
   const entries=[...docs.values()].map(page=>{
-  const path:string[]=[];let node=pageNodes.get(page.id)?.parent;
-  while(node){path.unshift(node.title);node=node.parent}
-  return {id:page.id,title:page.title,text:contents.get(page.id)||'',breadcrumb:page.sourceOnly?'来源资料':path.join(' / ')};
+  return {id:page.id,title:page.title,text:contents.get(page.id)||'',breadcrumb:documentTrail(page).join(' / ')};
   });
   const pdfEntries=texts.filter(entry=>entry.assetId).map(entry=>({id:entry.id,title:entry.title!,text:entry.text,breadcrumb:`PDF · 第 ${entry.page} 页`,assetId:entry.assetId,page:entry.page}));
   const index=createTextSearchIndex([...entries,...pdfEntries]);
@@ -525,7 +508,7 @@ function showLoadError(error:unknown){
 }
 async function start(value:Payload){
  showLoading();
- payload=value;assetURL=createAssetLoader(value);projectMark=undefined;pageStore=createPageStore(value);prefetch?.dispose();prefetch=createPrefetcher(pageStore);
+ payload=value;assetURL=createAssetLoader(value);projectMark=undefined;pageStore=createPageStore(value);prefetch?.dispose();prefetch=createPrefetcher(pageStore,previewCached);
  document.querySelector<HTMLElement>('.brand-name')!.textContent=value.config.project.title;
  $('site-title').textContent=value.config.project.subtitle||value.config.project.title;
  $('go-home').setAttribute('aria-label',value.config.project.title+'，返回首页');
@@ -587,14 +570,31 @@ function toggleBranch(toggle:HTMLButtonElement){
  toggle.closest('.tree-item')!.querySelector<HTMLElement>('.tree-children')!.hidden=!open;if(open&&mountedDoc===activeDoc)prefetch?.plan(prefetchPages(node.children));
  syncCollapseTree();
 }
-function hintedPage(target:EventTarget|null){
- if(!mountedDoc||mountedDoc!==activeDoc)return undefined;
- const link=target instanceof Element?target.closest<HTMLAnchorElement>('a[href^="#/"]'):null;if(!link)return undefined;
- try{const id=decodeURIComponent(link.getAttribute('href')!.slice(2).split('/')[0]),page=docs.get(id);return page?.body?{id,bytes:page.body.bytes}:undefined}catch{return undefined}
-}
-document.addEventListener('pointerover',event=>{const page=hintedPage(event.target);if(!page)return;clearTimeout(hoverTimer);hoverTimer=setTimeout(()=>prefetch?.hint(page),120)});
-document.addEventListener('pointerout',()=>clearTimeout(hoverTimer));
-document.addEventListener('focusin',event=>{const page=hintedPage(event.target);if(page)prefetch?.hint(page)});
+const previewCached=bindLinkPreview({
+ article,scroller,
+ resolve(link){
+  if(!mountedDoc||mountedDoc!==activeDoc||!payload)return;
+  const parts=link.getAttribute('href')!.slice(2).split('/');
+  try{
+   const page=docs.get(decodeURIComponent(parts[0]));
+   if(!page)return;
+   const anchor=decodeURIComponent(parts.slice(1).join('/'));
+   const trail=documentTrail(page);
+   if(trail.length&&stripTitlePrefix(trail.at(-1)!)===stripTitlePrefix(page.title))trail.pop();
+   if(!trail.length)trail.push(payload.config.project.title);
+   if(anchor&&trail.at(-1)!==page.title)trail.push(page.title);
+   const path=trail.join(' / ');
+   return {page,anchor,path};
+  }catch{return}
+ },
+ hint(page){if(page.body)prefetch?.hint({id:page.id,bytes:page.body.bytes})},
+ read({page,anchor}){
+  // 预览只能消费缓存。尚未到达的正文由预取队列在完成时通知。
+  if(!pageStore.has(page.id)||(page.body?.bytes??page.markdown?.length??0)>512*1024)return;
+  const plain=payload?.config.mode==='documents';
+  return pageStore.load(page.id).then(source=>linkExcerpt(source,page,anchor,home,plain));
+ }
+});
 $('collapse-tree').onclick=()=>{
  const action=treeBulkAction(shown,expanded);if(!action||search.value.trim())return;
  step(()=>{

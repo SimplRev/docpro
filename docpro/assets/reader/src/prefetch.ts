@@ -7,7 +7,7 @@ export function prefetchAllowed():boolean{
  return !document.hidden&&!connection?.saveData&&!['slow-2g','2g'].includes(connection?.effectiveType||'');
 }
 /** 仅缓存正文，不渲染；后台最多一个请求，前台直接调用 store.load 不排此队列。 */
-export function createPrefetcher(store:PageStore){
+export function createPrefetcher(store:PageStore,onCached?:(id:string)=>void){
  let queue:PrefetchPage[]=[],active:PrefetchPage|undefined,disposed=false;
  let idle:number|undefined,timer:ReturnType<typeof setTimeout>|undefined;
  const cancelSchedule=()=>{if(idle!==undefined)cancelIdleCallback(idle);if(timer!==undefined)clearTimeout(timer);idle=undefined;timer=undefined};
@@ -24,7 +24,8 @@ export function createPrefetcher(store:PageStore){
   idle=undefined;timer=undefined;if(disposed||active||!prefetchAllowed())return;
   let page=queue.shift();while(page&&store.has(page.id))page=queue.shift();if(!page)return;
   active=page;
-  void store.load(page.id).catch(()=>{/* 后台失败不打断阅读；正式打开仍可重试。 */}).finally(()=>{active=undefined;schedule()});
+  const {id}=page;
+  void store.load(id).then(()=>{if(!disposed)onCached?.(id)}).catch(()=>{/* 后台失败不打断阅读；正式打开仍可重试。 */}).finally(()=>{active=undefined;schedule()});
  };
  const schedule=(urgent=false)=>{
   if(disposed||active||idle!==undefined||timer!==undefined||!queue.length||!prefetchAllowed())return;
