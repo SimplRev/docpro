@@ -33,7 +33,7 @@ export async function readTextChunk(chunk,kind,directory=path.join(root,'public'
  check(chunk.bytes===Buffer.byteLength(typeof value==='string'?value:text),'正文或搜索分块字节数不一致');
  return value;
 }
-export async function verifyPayload(payload,directory=path.join(root,'public'),projectRoot=root) {
+export async function verifyPayload(payload,directory=path.join(root,'public'),projectRoot=root,cacheDir) {
   const input=payload.config.mode==='documents'?await plainDocuments(projectRoot,{...payload.config.project,ignore:payload.config.ignore}):null;
   const docs = input?.docs||await pages(projectRoot), {files, aliases,config} = input||await inventory(projectRoot);
   check(JSON.stringify(payload.config)===JSON.stringify(config),'配置与内容包不一致');
@@ -52,7 +52,7 @@ export async function verifyPayload(payload,directory=path.join(root,'public'),p
     check(JSON.stringify(metadata)===JSON.stringify(expected),'封装文档元数据与源文件不一致');
   }
   const assets = [...files].filter(([id]) => isReaderAsset(id,config));
-  const pdfSearch=await buildPdfSearch(assets,{cacheDir:input?path.join(path.dirname(directory),'pdf-text-cache'):path.join(projectRoot,'.docpro/work/pdf-text-cache')});
+  const pdfSearch=await buildPdfSearch(assets,{cacheDir:cacheDir??(input?path.join(path.dirname(directory),'pdf-text-cache'):path.join(projectRoot,'.docpro/work/pdf-text-cache'))});
   check(JSON.stringify(await readTextChunk(payload.search,'search-chunks',directory))===JSON.stringify([...docs.map(doc=>({id:doc.id,text:markdownSearchText(doc.markdown)})),...pdfSearch.entries]),'封装搜索索引与源正文或PDF不一致');
   check(Object.keys(payload.assets).length === assets.length, '封装资源数量不一致');
   for (const [id, filename] of assets) {
@@ -60,8 +60,9 @@ export async function verifyPayload(payload,directory=path.join(root,'public'),p
     check(asset?.mime===mime(filename),'封装资源类型与原文件不一致');
     if(asset.url!==undefined){
       check(binaryAssetPath.test(asset.url)&&asset.src===undefined&&asset.data===undefined,'附件路径无效');
+      if(asset.saveData!==undefined)check(/\.txt$/i.test(id)&&asset.bytes<=65536&&asset.saveData===(await fs.readFile(filename)).toString('base64'),'随书文本与原件不一致');
       const original=await fileDigest(filename),packed=await fileDigest(path.join(directory,asset.url));
-      check(asset.url==='assets/'+assetFilename(original.hash,filename)&&packed.hash===original.hash&&packed.bytes===original.bytes&&asset.bytes===original.bytes,'封装资源与原文件不一致');
+      check(asset.url==='assets/'+assetFilename(original.hash,filename,asset.url.split('/').length===3)&&packed.hash===original.hash&&packed.bytes===original.bytes&&asset.bytes===original.bytes,'封装资源与原文件不一致');
     }else check((await readAsset(asset,directory)).equals(await fs.readFile(filename)), '封装资源与原文件不一致');
   }
   check(Object.keys(payload.assets).every(id=>isReaderAsset(id,config)), '封装含未授权资源');
@@ -101,14 +102,14 @@ export async function verifyPublicFiles(directory,allowed=new Set(['index.html']
  }
  await visit(directory);return count;
 }
-export async function verifyBuild({projectRoot=root,directory=path.join(root,'dist'),readerRoot=root,contentOnly=false}={}) {
+export async function verifyBuild({projectRoot=root,directory=path.join(root,'dist'),readerRoot=root,contentOnly=false,cacheDir}={}) {
   if(!contentOnly){
     const html = await fs.readFile(path.join(directory, 'index.html'), 'utf8');
     check(!html.includes('id="local-file-entry"') && !html.includes('src="/src/main.ts"'), '构建成品仍含开发入口');
     check(html.includes('<style') && !html.includes('id="password"') && !html.includes('id="login"'), '构建成品含密码准入或缺少样式');
   }
   const payload=await readBundle(path.join(directory,'content.js'));
-  const result = await verifyPayload(payload,directory,projectRoot);
+  const result = await verifyPayload(payload,directory,projectRoot,cacheDir);
   const config=payload.config;
   return {...result,publicFiles:await verifyPublicFiles(directory,await publicFileIds(config,{html:!contentOnly,payload,readerRoot,directory}))};
 }

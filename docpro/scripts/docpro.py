@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Initialize docpro content projects for the shared local reader."""
+"""新建、维护文档工程，或导出完整离线阅读目录。"""
 from __future__ import annotations
 
 import argparse
@@ -8,6 +8,9 @@ from pathlib import Path
 import shutil
 import sys
 import uuid
+
+if __name__ == '__main__':
+    sys.dont_write_bytecode = True
 
 from native_platform import cli_encoding, is_link
 
@@ -138,7 +141,7 @@ def install_guidance(target: Path, owner_root: Path | None = None):
             root = relative.as_posix()
             text = f'''## 项目文档入口
 
-项目规格和当前共识维护于[{config['project']['title']}](<{root}/{config['home']}>)，维护方法见[文档工程规则](<{root}/AGENTS.md>)，Agent 依据与关联见[暗线入口](<{root}/.docpro/入口.md>)。
+独立 OpenSpec 管理受管项目的正式约定和变更，项目确认记录说明各环境实际生效情况，Docpro 负责项目文档。助手按授权核对主规格、在办变更和现场版本。项目说明和当前共识维护于[{config['project']['title']}](<{root}/{config['home']}>)，维护方法见[文档工程规则](<{root}/AGENTS.md>)，Agent 依据与关联见[暗线入口](<{root}/.docpro/入口.md>)。
 
 文档、资源和内容维护脚本集中在 `{root}/`，与项目主体工作隔离；文档内部相对路径以此目录为基准。先按[主题索引](<{root}/.docpro/index.json>)定位明暗两线；保存后手动刷新统一本地阅读器即可读取原文。首次登记或升级阅读器时，从本项目根运行 `{SKILL.name}` 技能的 `scripts/runtime.py start "{root}"`。
 
@@ -211,7 +214,43 @@ def main():
     guidance = sub.add_parser('install-guidance', help='幂等合并文档维护指南，不替换无关规则')
     guidance.add_argument('target', type=Path)
     guidance.add_argument('--owner-root', type=Path)
+    repair = sub.add_parser('repair-links', help='预览已移动正文的路径修复，显式指定摘要才写入', allow_abbrev=False)
+    repair.add_argument('target', type=Path)
+    repair.add_argument('--move', nargs=2, action='append', default=[], metavar=('OLD', 'NEW'))
+    repair.add_argument('--allow', action='append', default=[], help='允许修改的单个工程相对路径')
+    repair.add_argument('--review', action='append', default=[], help='含义变化，排除该旧路径')
+    action = repair.add_mutually_exclusive_group()
+    action.add_argument('--apply', help='使用预览摘要执行')
+    action.add_argument('--undo', help='按撤回编号恢复本批')
+    review = sub.add_parser('review-rule', help='只读定位规则变动后的复核候选', allow_abbrev=False)
+    review.add_argument('target', type=Path)
+    review.add_argument('--topic', required=True)
+    review.add_argument('--source', required=True, action='append', help='获准的主题依据文件，可重复')
+    review.add_argument('--allow', required=True, action='append', help='获准的正文文件，可重复')
+    review.add_argument('--phrase', required=True, action='append', help='旧称或短语，可重复')
+    review.add_argument('--previous', help='上次判断所据的 SHA-256 指纹')
+    export = sub.add_parser('export', help='离线导出并校验完整阅读器目录',
+                            description='生成包含阅读器、正文、搜索和公开资源的快照。无需登记或启动服务，使用现有 Node.js 和阅读器依赖。')
+    export.add_argument('project', type=Path, help='含 docpro.config.json 的文档根')
+    export.add_argument('destination', type=Path, help='工程外的新目录，父目录须存在。交付整个目录，从 index.html 进入')
+    export.add_argument('--allowlist', type=Path, help='独占副本外的获准文件 SHA-256 对照表，构建前后核对')
     args = parser.parse_args()
+    if args.command == 'export':
+        from offline import export_site
+        try:
+            export_site(READER, args.project, args.destination, args.allowlist)
+            return 0
+        except (OSError, ValueError, RuntimeError) as error:
+            parser.error(str(error))
+    if args.command in ('repair-links', 'review-rule'):
+        import subprocess
+        options = vars(args).copy()
+        options['target'] = str(args.target)
+        try:
+            return subprocess.run(['node', str(READER / 'scripts' / f'{args.command}.mjs')],
+                                  input=json.dumps(options).encode()).returncode
+        except OSError as error:
+            parser.error(str(error))
     try:
         if args.command == 'init':
             target, owner = initialization_paths(args.target, args.owner_root)

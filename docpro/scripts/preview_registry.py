@@ -4,6 +4,7 @@ from __future__ import annotations
 from contextlib import contextmanager
 from copy import deepcopy
 from native_platform import exclusive_lock, is_link
+from document_labels import apply_labels
 import json
 import os
 from pathlib import Path
@@ -200,7 +201,7 @@ class Registry:
                     # 默认分类名下移时明确它是模板；用户改过的名字保留。
                     if leaf['name'] == label:
                         leaf['name'] = label + '模板'
-                    group = {key: val for key, val in group.items() if key not in {'path', 'focus'}}
+                    group = {key: val for key, val in group.items() if key not in {'path', 'focus', 'documentLabels'}}
                     group['child'] = [leaf]
                     nodes[next(i for i, n in enumerate(nodes) if n['id'] == group['id'])] = group
                 for project in additions:
@@ -256,6 +257,7 @@ class Registry:
 
         def decorate(nodes):
             for node in nodes:
+                node.pop('documentLabels', None)
                 if node['child']:
                     decorate(node['child'])
                 else:
@@ -270,6 +272,19 @@ class Registry:
 
         decorate(value['nodes'])
         return value
+
+    def labels(self, project, payload, request):
+        with self._locked():
+            before = self._bytes()
+            value = self._load(before)
+            leaf = next((n for n in _leaves(value['nodes']) if n['path'] == project['source']), None)
+            if leaf is None:
+                raise ValueError('项目未在当前注册表中登记')
+            result = apply_labels(leaf, project, payload, request)
+            unchanged = 'reset' in request and result['mark']['rev'] == request['expect']
+            if request and 'inspect' not in request and not unchanged:
+                self._write(value, before)
+            return result
 
     def update_focus(self, project_id: str, focus: str, projects: list[dict]) -> dict:
         available = _projects(projects)

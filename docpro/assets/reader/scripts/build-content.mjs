@@ -38,7 +38,7 @@ async function checkOutputDirectory(directory,projectRoot){
  await visit(directory);
 }
 
-export async function buildContent({projectRoot=root,outputDir=path.join(projectRoot,'public'),readerRoot=root,plain}={}){
+export async function buildContent({projectRoot=root,outputDir=path.join(projectRoot,'public'),readerRoot=root,plain,cacheDir,namedDownloads=false}={}){
  projectRoot=path.resolve(projectRoot);outputDir=path.resolve(outputDir);readerRoot=path.resolve(readerRoot);
  if(plain&&(outputDir===projectRoot||outputDir.startsWith(projectRoot+path.sep)))throw Error('纯文档生成物必须位于原目录之外');
  const input=plain?await plainDocuments(projectRoot,plain):null;
@@ -62,7 +62,7 @@ export async function buildContent({projectRoot=root,outputDir=path.join(project
   const {markdown,...metadata}=doc;
   pageMetadata.push(doc.id===config.home?doc:{...metadata,body:await writeText('page-chunks',markdown)});
  }
- const pdfCacheDir=plain?path.join(path.dirname(outputDir),'pdf-text-cache'):path.join(projectRoot,'.docpro/work/pdf-text-cache');
+ const pdfCacheDir=cacheDir??(plain?path.join(path.dirname(outputDir),'pdf-text-cache'):path.join(projectRoot,'.docpro/work/pdf-text-cache'));
  const pdfSearch=await buildPdfSearch([...files].filter(([id])=>isReaderAsset(id,config)),{cacheDir:pdfCacheDir});
  const search=await writeText('search-chunks',[...docs.map(doc=>({id:doc.id,text:markdownSearchText(doc.markdown)})),...pdfSearch.entries]);
  for(const [kind,expected] of textChunks){
@@ -75,10 +75,14 @@ export async function buildContent({projectRoot=root,outputDir=path.join(project
  }
  const assets={},assetDirectory=path.join(outputDir,'assets'),expectedAssets=new Set();
  for(const [id,filename] of files)if(isReaderAsset(id,config)){
-  const {hash,bytes}=await fileDigest(filename),name=assetFilename(hash,filename),url='assets/'+name;
-  assets[id]={mime:mime(filename),url,bytes};expectedAssets.add(name);
-  await fs.mkdir(assetDirectory,{recursive:true});
+  const {hash,bytes}=await fileDigest(filename),name=assetFilename(hash,filename,namedDownloads),url='assets/'+name;
+  assets[id]={mime:mime(filename),url,bytes};expectedAssets.add(name.split('/')[0]);
+  await fs.mkdir(path.dirname(path.join(assetDirectory,name)),{recursive:true});
   await fs.copyFile(filename,path.join(assetDirectory,name));
+  if(namedDownloads&&checked.portable?.includes(id)){
+   if(bytes>65536)throw Error('随书保存仅支持不超过 64 KiB 的 TXT，请改用普通预览链接');
+   assets[id].saveData=(await fs.readFile(path.join(assetDirectory,name))).toString('base64');
+  }
   if(id.startsWith('brand/')){
    const destination=path.join(outputDir,id);
    if(destination!==filename){await fs.mkdir(path.dirname(destination),{recursive:true});await fs.copyFile(filename,destination)}
@@ -106,7 +110,7 @@ export async function buildContent({projectRoot=root,outputDir=path.join(project
   if(filename)await fs.copyFile(path.join(source,filename),path.join(directory,name.replaceAll('/','-')+'.txt'));
  }
  await fs.copyFile(path.join(readerRoot,'THIRD_PARTY_NOTICES.md'),path.join(directory,'THIRD_PARTY_NOTICES.txt'));
- const result=await verifyBuild({projectRoot,directory:outputDir,readerRoot,contentOnly:true});
+ const result=await verifyBuild({projectRoot,directory:outputDir,readerRoot,contentOnly:true,cacheDir});
  return {...result,warnings:[...checked.warnings,...pdfSearch.warnings],pdfWarnings:pdfSearch.warnings,pdfStats:pdfSearch.stats};
 }
 

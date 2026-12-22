@@ -13,7 +13,9 @@ export function bindDeferredResources(container:HTMLElement,onLink:(href:string)
  };
  for(const anchor of container.querySelectorAll<HTMLAnchorElement>('a[href]')){
   const href=anchor.getAttribute('href')!,resolved=onLink(href),download=getDownloadName(href);
-  if(resolved===undefined){const label=document.createElement('span');label.title='原始文件未包含在阅读包中';label.append(...anchor.childNodes);anchor.replaceWith(label);continue}
+  if(resolved===undefined){const label=document.createElement('span');label.title='原始文件未包含在阅读包中';label.append(...anchor.childNodes);
+   if(href.endsWith('#docpro-save'))label.append('（保存副本缺失，请查看预览或索取完整手册）');
+   anchor.replaceWith(label);continue}
   if(typeof resolved==='string'){configure(anchor,resolved,download);continue}
   anchor.href='#';anchor.dataset.assetState='pending';
   let pending=false;

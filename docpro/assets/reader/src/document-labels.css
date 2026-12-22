@@ -1,0 +1,60 @@
+#label-filter {
+  margin-left: auto; gap: 3px; width: auto; font-size: 12px;
+  padding: 4px 5px; white-space: nowrap;
+}
+#label-filter svg { width: 15px; height: 15px; }
+#label-filter[data-active], #document-labels [aria-pressed=true] {
+  color: var(--reader-focus); background: var(--reader-focus-surface);
+}
+#label-filter[data-active] { font-weight: 600; }
+#label-filter[data-active] svg, #document-labels [data-label=star][aria-pressed=true] svg { fill: currentColor; }
+#document-labels, #document-labels [role=group] { display: flex; align-items: center; flex: none; }
+#document-labels { gap: 9px; }
+#document-labels [role=group]:first-child { gap: 2px; }
+#document-labels .icon-button { width: 28px; height: 28px; position: relative; }
+#document-labels .icon-button:focus-visible, #label-filter:focus-visible {
+  outline: 2px solid var(--reader-focus); outline-offset: 1px;
+}
+#document-labels [aria-pressed=true] svg { stroke-width: 2; }
+#document-labels [data-label=read][aria-pressed=true]::after {
+  content: ''; position: absolute; bottom: 1px; width: 10px; height: 2px; border-radius: 1px; background: currentColor;
+}
+[data-label=orange] { --dot: #ffb464; --edge: #f08724; }
+[data-label=green] { --dot: #79d47e; --edge: #38ae49; }
+[data-label=blue] { --dot: #68aff7; --edge: #2682e8; }
+#document-labels [role=group]:last-child .icon-button::before {
+  content: ''; width: 14px; height: 14px; border-radius: 50%; box-sizing: border-box;
+  background: var(--dot); border: 1px solid var(--edge);
+}
+#document-labels [role=group]:last-child [aria-pressed=true] { background: transparent; }
+#document-labels [role=group]:last-child [aria-pressed=true]::before {
+  box-shadow: 0 0 0 2px var(--reader-background), 0 0 0 3.5px var(--reader-muted);
+}
+#document-labels [role=group]:last-child [aria-pressed=true]::after {
+  content: ''; position: absolute; width: 7px; height: 4px; border: solid var(--reader-ink);
+  border-width: 0 0 2px 2px; transform: translateY(-1px) rotate(-45deg);
+}
+#document-labels[hidden], #label-filter[hidden] { display: none; }
+@media (max-width: 1100px) {
+  .topbar:has(#document-labels:not([hidden])) .docpro-navigation { max-width: min(180px, 18vw); }
+  .topbar:has(#document-labels:not([hidden])) .topbar-actions { gap: 6px; }
+}
+@media (max-width: 640px) {
+  /* Keep the existing controls and title legible. The two label groups always share one line. */
+  body:has(#document-labels:not([hidden])) { --topbar-height: 88px; }
+  .brandbar { height: 60px; }
+  .topbar:has(#document-labels:not([hidden])) {
+    display: grid; grid-template-columns: auto minmax(0,1fr) auto auto; grid-template-rows: 44px 44px;
+    gap: 0; padding: 0 8px;
+  }
+  .topbar:has(#document-labels:not([hidden])) .topbar-actions { display: contents; }
+  .topbar:has(#document-labels:not([hidden])) .topbar-copy { grid-area: 1 / 2 / 2 / 3; padding-right: 8px; }
+  .topbar:has(#document-labels:not([hidden])) .docpro-navigation { grid-area: 1 / 3 / 2 / 5; max-width: 30vw; justify-self: end; }
+  .topbar:has(#document-labels:not([hidden])) #mobile-toc { grid-area: 2 / 3; justify-self: end; }
+  .topbar:has(#document-labels:not([hidden])) #more-actions { grid-area: 2 / 4; justify-self: end; }
+  #document-labels { grid-area: 2 / 1 / 3 / 3; gap: 8px; }
+  #document-labels .icon-button { width: clamp(28px, 10vw, 42px); height: 36px; }
+}
+@media (forced-colors: active) {
+  #document-labels [aria-pressed=true], #label-filter[data-active] { outline: 2px solid Highlight; }
+}

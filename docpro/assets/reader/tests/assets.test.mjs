@@ -54,3 +54,29 @@ test('附件按请求加载、并发去重，file入口可用；失败后可重�
   if(originals.document===undefined)delete globalThis.document;else globalThis.document=originals.document;
  }
 });
+
+test('离线附件原名保留在摘要下，拒绝路径穿越、伪装网址和不可移植文件名',async()=>{
+ const {assetFilename,binaryAssetPath}=await import('../scripts/binary-assets.mjs');
+ const a='1'.repeat(64),b='2'.repeat(64);
+ for(const hash of [a,b]){
+  assert.equal(assetFilename(hash,'docs/表 一.csv',true),hash+'/表 一.csv');
+  assert.equal(assetFilename(hash,'示例.txt',true),hash+'/示例.txt');
+  assert.equal(assetFilename(hash,'示例.txt'),hash+'.txt');
+  assert.equal(assetFilename(hash,'图片.jpg',true),hash+'.jpg');
+  assert.equal(assetFilename(hash,'CON.txt',true),hash+'.txt');
+  assert.ok(binaryAssetPath.test('assets/'+hash+'/表 一.csv'));
+  for(const name of ['../a.txt','a/b.txt','a%2fb.txt','a?.txt','a#b.txt','.hidden.txt','a.js','a\\b.txt'])
+   assert.ok(!binaryAssetPath.test('assets/'+hash+'/'+name));
+ }
+});
+
+test('随书 TXT 可单独保存，缺失不回落到外部地址',async()=>{
+ const {portableName}=await import('../src/assets.ts');
+ const body=Buffer.from('内容\r\n'),asset={url:'assets/'+'b'.repeat(64)+'/通知.txt',saveData:body.toString('base64'),bytes:body.length};
+ const load=createAssetLoader({assets:{'通知.txt':asset,'旧.txt':{url:asset.url}}});
+ const url=await load('通知.txt',true);
+ try{assert.deepEqual(Buffer.from(await(await fetch(url)).arrayBuffer()),body)}finally{URL.revokeObjectURL(url)}
+ await assert.rejects(load('旧.txt',true));
+ assert.equal(portableName('甲','资料/通知.txt'),'甲-通知.txt');
+ assert.notEqual(portableName('甲','通知.txt'),portableName('乙','通知.txt'));
+});

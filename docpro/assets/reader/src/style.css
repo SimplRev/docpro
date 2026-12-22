@@ -1,5 +1,6 @@
 @import './reader-baseline.css';
 @import './global-navigation.css';
+@import './document-labels.css';
 
 /* 加载状态与动效偏好。 */
 .loading-screen { position: fixed; z-index: 151; inset: 0; display: grid; place-items: center; background: var(--reader-surface); }
@@ -137,6 +138,18 @@ body[class~="outline-open"] .back-to-top, body[class~="nav-open"] .back-to-top {
 .diagram-toolbar button:hover { color: var(--reader-blue); background: var(--reader-hover); }
 .diagram-canvas { color: var(--reader-canvas-ink); background: var(--reader-canvas); color-scheme: light; min-width: 0; max-width: 100%; min-height: 120px; padding: 20px; overflow: auto; text-align: center; }
 .diagram-canvas > svg { display: block; max-width: none; margin: auto; }
+.diagram-canvas > svg.pele {
+  --pele-bg: var(--reader-canvas);
+  --pele-fg: #0a0a0a;
+  --pele-muted: #696969;
+  --pele-line: #696969;
+  --pele-surface: #f5f5f5;
+  --pele-surface-alt: #f5f5f5;
+  --pele-border: color-mix(in srgb, var(--pele-fg) 28%, transparent);
+  --pele-accent: #2b7fff;
+  --pele-critical: #e40014;
+}
+.diagram-frame:fullscreen .diagram-canvas > svg.pele, .diagram-viewer .diagram-canvas > svg.pele { width: 100%; max-height: 100%; }
 .diagram-canvas a { color: var(--reader-blue); }
 .mindmap-canvas { color: var(--reader-canvas-ink); color-scheme: light; position: relative; width: 100%; height: clamp(360px, 52vh, 560px); overflow: hidden; background: var(--reader-canvas); }
 .mindmap-canvas > svg { display: block; width: 100%; height: 100%; min-height: 100%; }

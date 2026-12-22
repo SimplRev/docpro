@@ -32,7 +32,7 @@ RUNTIME_MARKER = 'cfushn_docpro generated runtime v1'
 SLUG = re.compile(r'^[A-Za-z0-9_-]+$')
 
 
-SERVICE_FILES = ('preview_server.py', 'preview_registry.py', 'live_documents.py', 'native_platform.py')
+SERVICE_FILES = ('preview_server.py', 'preview_registry.py', 'live_documents.py', 'native_platform.py', 'document_labels.py')
 
 
 def backend_version(script=None):
@@ -376,7 +376,7 @@ class PreviewHandler(BaseHTTPRequestHandler):
                 self.send(200, {'ok': True})
                 threading.Thread(target=self.server.shutdown, daemon=True).start()
                 return
-            match = re.fullmatch(r'/api/projects/([A-Za-z0-9_-]+)/(focus|reset-focus|open-content|open-typora)', path)
+            match = re.fullmatch(r'/api/projects/([A-Za-z0-9_-]+)/(focus|labels|reset-focus|open-content|open-typora)', path)
             if not match:
                 self.send(404, {'error': '接口不存在。'})
                 return
@@ -388,6 +388,10 @@ class PreviewHandler(BaseHTTPRequestHandler):
                              for n in leaves(self.server.registry.view(projects)['nodes']))
             if project is None or not registered:
                 self.send(404, {'error': '项目未登记或不可用。'})
+                return
+            if action == 'labels':
+                payload = self.server.documents(data).catalog(project)['payload'] if project.get('live') else None
+                self.send(200, self.server.registry.labels(project, payload, body))
                 return
             if action == 'focus':
                 self.server.registry.update_focus(project_id, body.get('focus'), projects)
